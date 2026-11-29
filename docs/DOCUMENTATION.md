@@ -376,7 +376,7 @@ Letter avatars are pre-generated PNGs on Hosting (`hosting/avatars/<colour>/<let
 - **Dark mode** — every screen uses `useTheme()` colours (`constants/theme.js`, `context/ThemeContext.js`).
 - **App tour** — an interactive walkthrough of the Home screen (`components/CoachMark.js`), shown once and available in Settings.
 - **Offline** — a non-blocking "You're offline" banner; cached listings still show.
-- **Opening animation** — about 1 second while the app loads: the cart logo drives in, a green ring pulses around it, and the name and tagline rise in; then the app opens (`screens/SplashScreen.js`). Android's system splash before it is plain dark green, so there's no jump.
+- **Opening animation** — 1 second while the app loads: the cart logo drives in, a green ring pulses around it, and the "SLSU-GumaCart" name pops in inside a white pill outline; the app opens at 1 s (later only if loading takes longer) (`screens/SplashScreen.js`). Android's system splash before it is plain dark green, so there's no jump.
 - **Pop-ups** — themed alerts (`components/AppAlert.js`) and one sheet design for every form (`components/Sheet.js`); forms keep the focused field above the keyboard (`components/KeyboardScrollView.js`).
 - **Crash reporting** — opt-in Sentry reports, and an error screen instead of a crash (`components/ErrorBoundary.js`).
 - **Accessibility** — labels on icon-only buttons.
