@@ -1,18 +1,23 @@
 import { Dimensions, Platform } from 'react-native';
+import { IS_DESKTOP, COLUMN_WIDTH } from './layout';
 
-// Web version: the app is designed for phones, so on a wide screen the whole
-// page becomes a phone-width column in the middle, on the app's dark green.
-//   - The page (body) is the column. Its CSS transform makes pop-ups, sheets,
-//     the tour and photo viewers (which are attached to the body and use
-//     position: fixed) stay inside the column instead of the whole window.
-//   - Screens size their cards and photos from Dimensions, so it reports the
-//     column's width instead of the browser window's.
-// Imported first in App.js, before any screen reads Dimensions.
+// Web version sizing. Imported first in App.js, before any screen reads
+// Dimensions.
+//   - Computers (IS_DESKTOP): the desktop layout (top bar, wide pages; see
+//     utils/layout.js and navigation/DesktopShell.js). Screens designed for
+//     phones sit in a centred column, so Dimensions reports that column's
+//     width to them; wide screens use PAGE_WIDTH instead.
+//   - Tablets and in-between widths: the page itself becomes a phone-width
+//     column on dark green. Its CSS transform keeps pop-ups (attached to the
+//     page with position: fixed) inside the column.
+//   - Phones: nothing changes.
 export const WEB_MAX_WIDTH = 480;
 
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
   const style = document.createElement('style');
-  style.textContent = `
+  style.textContent = IS_DESKTOP
+    ? `html, body, #root { height: 100%; } body { overflow: hidden; }`
+    : `
     html { height: 100%; background: #0B3A1C; }
     body {
       height: 100%; width: 100%; max-width: ${WEB_MAX_WIDTH}px; margin: 0 auto;
@@ -23,9 +28,10 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
   `;
   document.head.appendChild(style);
 
+  const max = IS_DESKTOP ? COLUMN_WIDTH : WEB_MAX_WIDTH;
   const get = Dimensions.get.bind(Dimensions);
   Dimensions.get = (dim) => {
     const d = get(dim);
-    return d && d.width > WEB_MAX_WIDTH ? { ...d, width: WEB_MAX_WIDTH } : d;
+    return d && d.width > max ? { ...d, width: max } : d;
   };
 }

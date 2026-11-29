@@ -1,6 +1,9 @@
-import React, { useRef, useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { View, StyleSheet, Platform } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme, useNavigation, getPathFromState } from '@react-navigation/native';
+import { navigationRef } from './navigationRef';
+import { DesktopNav, inColumn, AuthFrame, ChatInMessages } from './DesktopShell';
+import { IS_DESKTOP, COLUMN_WIDTH } from '../utils/layout';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -82,6 +85,28 @@ const LINKING = {
 // for a frame before it reappears (a brief white flash).
 const STACK_OPTIONS = { headerShown: false, detachPreviousScreen: false };
 
+// Desktop (web on a computer): screens designed for phones sit in a centred
+// column; Home, listings and Messages have their own wide layouts. On phones
+// these are the screens themselves.
+const DESKTOP = {
+  ProductDetail: inColumn(ProductDetailScreen, 1100),
+  Categories: inColumn(CategoriesScreen, 900),
+  Profile: inColumn(ProfileScreen, 760),
+  Chat: IS_DESKTOP ? ChatInMessages : ChatScreen,
+  SellerProfile: inColumn(SellerProfileScreen, 760),
+  Notifications: inColumn(NotificationsScreen, COLUMN_WIDTH),
+  Settings: inColumn(SettingsScreen, COLUMN_WIDTH),
+  MyListings: inColumn(MyListingsScreen, 760),
+  Saved: inColumn(SavedScreen, 760),
+  About: inColumn(AboutScreen, 760),
+  Terms: inColumn(TermsScreen, 760),
+  Privacy: inColumn(PrivacyScreen, 760),
+  AdminPanel: inColumn(AdminPanelScreen, 900),
+  CreateListing: inColumn(CreateListingScreen, 720),
+  Search: inColumn(SearchScreen, 900),
+  Verification: inColumn(VerificationScreen, COLUMN_WIDTH),
+};
+
 const makeTabStyles = (COLORS) => ({
   iconWrap: { width: 46, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   iconWrapActive: { backgroundColor: COLORS.primaryPale },
@@ -142,7 +167,7 @@ function MainTabs() {
           freezeOnBlur: true,
           tabBarActiveTintColor: COLORS.primary,
           tabBarInactiveTintColor: COLORS.textMuted,
-          tabBarStyle: {
+          tabBarStyle: IS_DESKTOP ? { display: 'none' } : {
             borderTopColor: COLORS.border,
             backgroundColor: COLORS.surface,
             height: 64 + bottomPad,
@@ -169,7 +194,7 @@ function MainTabs() {
         })}
       >
         <Tab.Screen name="Home"       component={HomeScreen} />
-        <Tab.Screen name="Categories" component={CategoriesScreen} />
+        <Tab.Screen name="Categories" component={DESKTOP.Categories} />
         <Tab.Screen
           name="Post"
           component={PostPlaceholder}
@@ -189,7 +214,7 @@ function MainTabs() {
             tabBarBadgeStyle: { backgroundColor: COLORS.error, fontSize: 10 },
           }}
         />
-        <Tab.Screen name="Profile"    component={ProfileScreen} />
+        <Tab.Screen name="Profile"    component={DESKTOP.Profile} />
       </Tab.Navigator>
       <PostTypeSheet
         visible={postSheet}
@@ -203,29 +228,42 @@ function MainTabs() {
 }
 
 function AppStack() {
-  return (
+  const stack = (
     <Stack.Navigator screenOptions={STACK_OPTIONS}>
       <Stack.Screen name="Main"          component={MainTabs} />
-      <Stack.Screen name="ProductDetail" component={ProductDetailScreen} />
-      <Stack.Screen name="Chat"          component={ChatScreen} />
-      <Stack.Screen name="SellerProfile" component={SellerProfileScreen} />
-      <Stack.Screen name="Notifications" component={NotificationsScreen} />
-      <Stack.Screen name="Settings"      component={SettingsScreen} />
-      <Stack.Screen name="MyListings"    component={MyListingsScreen} />
-      <Stack.Screen name="Saved"         component={SavedScreen} />
-      <Stack.Screen name="About"         component={AboutScreen} />
-      <Stack.Screen name="Terms"         component={TermsScreen} />
-      <Stack.Screen name="Privacy"       component={PrivacyScreen} />
-      <Stack.Screen name="AdminPanel"    component={AdminPanelScreen} />
-      <Stack.Screen name="CreateListing" component={CreateListingScreen} />
-      <Stack.Screen name="Search"        component={SearchScreen} />
-      <Stack.Screen name="Verification"  component={VerificationScreen} />
+      <Stack.Screen name="ProductDetail" component={DESKTOP.ProductDetail} />
+      <Stack.Screen name="Chat"          component={DESKTOP.Chat} />
+      <Stack.Screen name="SellerProfile" component={DESKTOP.SellerProfile} />
+      <Stack.Screen name="Notifications" component={DESKTOP.Notifications} />
+      <Stack.Screen name="Settings"      component={DESKTOP.Settings} />
+      <Stack.Screen name="MyListings"    component={DESKTOP.MyListings} />
+      <Stack.Screen name="Saved"         component={DESKTOP.Saved} />
+      <Stack.Screen name="About"         component={DESKTOP.About} />
+      <Stack.Screen name="Terms"         component={DESKTOP.Terms} />
+      <Stack.Screen name="Privacy"       component={DESKTOP.Privacy} />
+      <Stack.Screen name="AdminPanel"    component={DESKTOP.AdminPanel} />
+      <Stack.Screen name="CreateListing" component={DESKTOP.CreateListing} />
+      <Stack.Screen name="Search"        component={DESKTOP.Search} />
+      <Stack.Screen name="Verification"  component={DESKTOP.Verification} />
     </Stack.Navigator>
+  );
+  return IS_DESKTOP ? <DesktopApp>{stack}</DesktopApp> : stack;
+}
+
+// Desktop: the top navigation bar above every screen.
+function DesktopApp({ children }) {
+  const unread = useUnreadConversationCount();
+  return (
+    <View style={{ flex: 1 }}>
+      <DesktopNav unread={unread} />
+      <View style={{ flex: 1 }}>{children}</View>
+    </View>
   );
 }
 
 function AuthStack() {
   return (
+    <AuthFrame>
     <Stack.Navigator screenOptions={STACK_OPTIONS}>
       <Stack.Screen name="Welcome"      component={WelcomeScreen} />
       <Stack.Screen name="Login"        component={LoginScreen} />
@@ -234,30 +272,37 @@ function AuthStack() {
       <Stack.Screen name="Terms"        component={TermsScreen} />
       <Stack.Screen name="Privacy"      component={PrivacyScreen} />
     </Stack.Navigator>
+    </AuthFrame>
   );
 }
 
 function EmailVerifyStack() {
   return (
+    <AuthFrame>
     <Stack.Navigator screenOptions={STACK_OPTIONS}>
       <Stack.Screen name="EmailVerification" component={EmailVerificationScreen} />
     </Stack.Navigator>
+    </AuthFrame>
   );
 }
 
 function SchoolEmailStack() {
   return (
+    <AuthFrame>
     <Stack.Navigator screenOptions={STACK_OPTIONS}>
       <Stack.Screen name="SchoolEmailRequired" component={SchoolEmailRequiredScreen} />
     </Stack.Navigator>
+    </AuthFrame>
   );
 }
 
 function BannedStack() {
   return (
+    <AuthFrame>
     <Stack.Navigator screenOptions={STACK_OPTIONS}>
       <Stack.Screen name="Banned" component={BannedScreen} />
     </Stack.Navigator>
+    </AuthFrame>
   );
 }
 
@@ -265,7 +310,6 @@ export default function AppNavigator() {
   const { user, loading, emailVerified, isBanned, schoolAccess } = useAuth();
   // Keeps "Active now" fresh for others while this person has the app open.
   usePresenceHeartbeat(user && emailVerified && schoolAccess && !isBanned ? user.uid : null);
-  const navigationRef = useRef(null);
   const { COLORS, isDark } = useTheme();
 
   // Background shown between and behind screens, so switching screens never

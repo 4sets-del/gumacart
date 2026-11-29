@@ -32,6 +32,7 @@ import { useTheme } from '../context/ThemeContext';
 import GradientButton from "../components/GradientButton";
 import StatusBarScrim from "../components/StatusBarScrim";
 import { recordView } from "../utils/views";
+import { IS_DESKTOP, NAV_HEIGHT } from "../utils/layout";
 import { getUserBasics } from "../utils/userCache";
 import { academicLabel } from "../constants/school";
 import { markInterested, getInterested } from "../utils/interest";
@@ -41,7 +42,9 @@ import { useSellerRatings } from "../utils/sellerRatings";
 const STATUSBAR_TOP = Platform.OS === 'android' ? (StatusBar.currentHeight || 24) : 0;
 const SCREEN_WIDTH = Dimensions.get("window").width;
 const SCREEN_HEIGHT = Dimensions.get("window").height;
-const IMAGE_HEIGHT = Math.round(SCREEN_HEIGHT * 0.42);
+// Desktop (web on a computer): photos on the left (SCREEN_WIDTH wide, see
+// utils/webFrame.js), details on the right.
+const IMAGE_HEIGHT = IS_DESKTOP ? Math.min(SCREEN_HEIGHT - NAV_HEIGHT - 140, 560) : Math.round(SCREEN_HEIGHT * 0.42);
 
 const TYPE_LABELS = { sell: "For Sale", buy: "Looking For", barter: "For Barter", donate: "Free" };
 
@@ -454,7 +457,9 @@ export default function ProductDetailScreen({ route, navigation }) {
         </View>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false}>
+      <ScrollView showsVerticalScrollIndicator={IS_DESKTOP}>
+        <View style={IS_DESKTOP ? styles.desktopRow : null}>
+        <View style={IS_DESKTOP ? styles.desktopMedia : null}>
         <View style={styles.imageContainer}>
           {media.length > 0 ? (
             <FlatList
@@ -514,7 +519,9 @@ export default function ProductDetailScreen({ route, navigation }) {
           </ScrollView>
         )}
 
-        <View style={styles.content}>
+        </View>
+
+        <View style={[styles.content, IS_DESKTOP && styles.desktopDetails]}>
           {/* Seller-only stats: how much attention this listing gets. */}
           {isOwner && product.status !== "pending" && product.status !== "rejected" ? (
             <View style={styles.statsCard}>
@@ -662,10 +669,11 @@ export default function ProductDetailScreen({ route, navigation }) {
 
           <View style={{ height: 24 }} />
         </View>
+        </View>
       </ScrollView>
 
       <Modal statusBarTranslucent visible={fullscreenVisible} transparent animationType="fade" onRequestClose={() => setFullscreenVisible(false)}>
-        <View style={{ flex: 1, backgroundColor: "#000" }}>
+        <View style={{ flex: 1, backgroundColor: "#000", alignItems: IS_DESKTOP ? "center" : undefined }}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close photo viewer" style={styles.fullscreenClose} activeOpacity={0.7} onPress={() => setFullscreenVisible(false)}>
             <Ionicons name="close" size={24} color="#fff" />
           </TouchableOpacity>
@@ -828,6 +836,9 @@ const createStyles = (COLORS) => StyleSheet.create({
   header: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 10, flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingBottom: 10 },
   headerBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: "rgba(0,0,0,0.32)", alignItems: "center", justifyContent: "center" },
   offscreen: { position: "absolute", left: -10000, top: 0 },
+  desktopRow: { flexDirection: "row", alignItems: "flex-start" },
+  desktopMedia: { width: SCREEN_WIDTH },
+  desktopDetails: { flex: 1, paddingTop: 70, paddingBottom: 90 },
   imageContainer: { width: SCREEN_WIDTH, height: IMAGE_HEIGHT, backgroundColor: COLORS.surfaceAlt },
   galleryImage: { width: SCREEN_WIDTH, height: IMAGE_HEIGHT },
   imagePlaceholder: { flex: 1, alignItems: "center", justifyContent: "center" },

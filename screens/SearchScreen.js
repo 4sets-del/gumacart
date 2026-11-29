@@ -63,7 +63,11 @@ export default function SearchScreen({ navigation, route }) {
   const { COLORS, styles } = useTheme(createStyles);
   const insets = useSafeAreaInsets();
   const initialCategory = route?.params?.category || null;
-  const [searchText, setSearchText]       = useState("");
+  // `query`: a search typed in the desktop top bar (web version).
+  const [searchText, setSearchText]       = useState(route?.params?.query || "");
+  useEffect(() => {
+    if (route?.params?.query) setSearchText(route.params.query);
+  }, [route?.params?.query]);
   // "See All" on Home's "From <course> students" row opens with that course
   // already picked in the Course filter.
   const initialCourse = route?.params?.course || null;

@@ -31,11 +31,16 @@ import { normalizeCourse } from '../constants/school';
 import { CATEGORIES, categoryTint } from '../constants/listings';
 import { useActiveListings } from '../utils/useListings';
 import { useSellerRatings } from '../utils/sellerRatings';
+import { IS_DESKTOP, PAGE_WIDTH } from '../utils/layout';
 
 const { width: SCREEN_W } = Dimensions.get('window');
-const BANNER_W = SCREEN_W - SPACING.lg * 2;
+// Desktop (web on a computer): the page is PAGE_WIDTH wide, with the three
+// banners side by side and about 5 listings per row. Phones: 2 per row.
+const CONTENT_W = IS_DESKTOP ? PAGE_WIDTH : SCREEN_W;
 const GRID_GAP = 12;
-const GRID_CARD_W = (SCREEN_W - SPACING.lg * 2 - GRID_GAP) / 2;
+const GRID_COLS = IS_DESKTOP ? Math.max(3, Math.floor((CONTENT_W - SPACING.lg * 2 + GRID_GAP) / (210 + GRID_GAP))) : 2;
+const GRID_CARD_W = (CONTENT_W - SPACING.lg * 2 - GRID_GAP * (GRID_COLS - 1)) / GRID_COLS;
+const BANNER_W = IS_DESKTOP ? (CONTENT_W - SPACING.lg * 2 - SPACING.md * 2) / 3 : SCREEN_W - SPACING.lg * 2;
 const GridGap = () => <View style={{ height: GRID_GAP }} />;
 
 // Quick filter by listing type (what the old bottom-bar "Filter" button did).
@@ -87,7 +92,8 @@ export default function HomeScreen({ navigation, route }) {
       if (!user) return;
       try {
         const snap = await getDoc(doc(db, 'users', user.uid));
-        if (snap.exists() && snap.data()?.hasSeenWelcome !== true) {
+        // The tour points at the phone's bottom tabs, so not on desktop.
+        if (snap.exists() && snap.data()?.hasSeenWelcome !== true && !IS_DESKTOP) {
           setShowCoachMarks(true);
         }
       } catch (e) {}
@@ -156,8 +162,9 @@ export default function HomeScreen({ navigation, route }) {
     return () => clearTimeout(id);
   }, [navigation]);
 
-  // ── Banner auto-advance ──
+  // ── Banner auto-advance (on desktop all three are on screen) ──
   useEffect(() => {
+    if (IS_DESKTOP) return undefined;
     const id = setInterval(() => {
       setBannerIndex((i) => {
         const next = (i + 1) % BANNERS.length;
@@ -185,6 +192,12 @@ export default function HomeScreen({ navigation, route }) {
   // the marketplace has hundreds of items.
   const listHeader = (
     <View style={{ paddingTop: SPACING.lg }}>
+      {IS_DESKTOP ? (
+        <View style={styles.desktopHello}>
+          <Text style={styles.desktopHelloTitle}>Hi, {user?.displayName?.split(' ')[0] || 'there'} 👋</Text>
+          <Text style={styles.desktopHelloSub}>What are you looking for today?</Text>
+        </View>
+      ) : null}
 
       {/* ── BANNER CAROUSEL ── */}
       <ScrollView
@@ -210,7 +223,7 @@ export default function HomeScreen({ navigation, route }) {
           </LinearGradient>
         ))}
       </ScrollView>
-      <View style={styles.dotsRow}>
+      <View style={[styles.dotsRow, IS_DESKTOP && { display: 'none' }]}>
         {BANNERS.map((b, i) => (
           <View key={b.title} style={[styles.dot, i === bannerIndex && styles.dotActive]} />
         ))}
@@ -319,8 +332,9 @@ export default function HomeScreen({ navigation, route }) {
 
       <CoachMark visible={showCoachMarks} steps={coachSteps} onFinish={finishCoachMarks} originRef={rootRef} />
 
-      {/* ── GREEN HEADER (sits behind the status bar too) ── */}
-      <LinearGradient colors={GRADIENTS.primaryDeep} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.header, { paddingTop: insets.top + 8 }]}>
+      {/* ── GREEN HEADER (sits behind the status bar too). On desktop the top
+          navigation bar has the logo, search, saved and notifications. ── */}
+      {IS_DESKTOP ? null : <LinearGradient colors={GRADIENTS.primaryDeep} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <View style={styles.headerGlow} />
         <View style={styles.headerRow}>
           <View style={styles.headerLeft}>
@@ -357,12 +371,12 @@ export default function HomeScreen({ navigation, route }) {
           <Ionicons name="search" size={18} color={COLORS.primary} />
           <Text style={styles.searchPlaceholder}>Search for products, categories, or sellers...</Text>
         </TouchableOpacity>
-      </LinearGradient>
+      </LinearGradient>}
 
       <FlatList
         data={showGrid ? shownListings : []}
         keyExtractor={(item) => item.id}
-        numColumns={2}
+        numColumns={GRID_COLS}
         columnWrapperStyle={styles.gridRow}
         ItemSeparatorComponent={GridGap}
         renderItem={({ item }) => (
@@ -375,9 +389,9 @@ export default function HomeScreen({ navigation, route }) {
             <Text style={styles.emptySub}>No {TYPE_FILTERS(COLORS).find((t) => t.id === typeFilter)?.label} listings right now.</Text>
           </View>
         ) : null}
-        contentContainerStyle={{ paddingBottom: 24 }}
-        showsVerticalScrollIndicator={false}
-        initialNumToRender={6}
+        contentContainerStyle={IS_DESKTOP ? { paddingBottom: 40, width: CONTENT_W, alignSelf: 'center' } : { paddingBottom: 24 }}
+        showsVerticalScrollIndicator={IS_DESKTOP}
+        initialNumToRender={IS_DESKTOP ? 15 : 6}
         maxToRenderPerBatch={6}
         windowSize={7}
         removeClippedSubviews={Platform.OS === 'android'}
@@ -414,6 +428,9 @@ const createStyles = (COLORS) => StyleSheet.create({
   bannerTitle: { fontSize: 22, fontFamily: FONTS.heading, color: COLORS.white, lineHeight: 27 },
   bannerText: { fontSize: 12.5, color: 'rgba(255,255,255,0.92)', marginTop: 8, lineHeight: 17, maxWidth: 190 },
   bannerIconBox: { width: 76, height: 76, borderRadius: 38, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
+  desktopHello: { paddingHorizontal: SPACING.lg, paddingBottom: SPACING.lg },
+  desktopHelloTitle: { fontSize: 28, fontFamily: FONTS.heading, color: COLORS.textPrimary },
+  desktopHelloSub: { fontSize: 15, color: COLORS.textSecondary, marginTop: 2 },
   dotsRow: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 10 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: COLORS.borderStrong },
   dotActive: { width: 18, backgroundColor: COLORS.primary },

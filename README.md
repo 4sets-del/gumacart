@@ -97,7 +97,7 @@ It needs Java 17 (`jdk17-openjdk`) and the Android SDK command-line tools in `~/
 
 ## Web version
 
-The same app also runs in a browser at **https://gumacartfinal.web.app** (Expo web / react-native-web). On a computer it shows as a phone-width column in the middle of the page.
+The same app also runs in a browser at **https://gumacartfinal.web.app** (Expo web / react-native-web), tested in Chrome and Firefox. On a computer (window 1000 px or wider) it has a **desktop layout**: a top navigation bar (search, sections, Post, profile), Home as a wide grid, listings with photos left and details right, Messages in two panes, centred pages for forms and settings, pop-ups as centred dialogs, and a split sign-in page. Phones and narrow windows get the phone design.
 
 ```bash
 bash scripts/build-web.sh        # builds web-build/ (also runs automatically on deploy)
@@ -107,7 +107,7 @@ npx firebase-tools deploy --only hosting
 - Same accounts, listings and chats as the phone app; everything updates live between them.
 - No push notifications on the web (the in-app 🔔 list still works), and no Android-only extras such as the full-gallery picker.
 - Listings open at `/item/<id>` in the web version. `/listing/<id>` stays the shared-link page; on a computer its "Open in GumaCart" button opens the web version.
-- Web-only code: `utils/webFrame.js` (the column), browser login storage in `firebaseConfig.js`, share via the browser in `ProductDetailScreen`.
+- Web-only code: `utils/layout.js` (`IS_DESKTOP`, widths), `utils/webFrame.js` (page sizing), `navigation/DesktopShell.js` (top bar, centred columns, split sign-in page, chats into Messages), browser login storage in `firebaseConfig.js`, share via the browser in `ProductDetailScreen`. The desktop layout is chosen when the page loads; resizing across 1000 px needs a reload.
 
 ## Deploying the backend
 

@@ -6,6 +6,7 @@ import { GRADIENTS, RADIUS, FONTS } from '../constants/theme';
 import { useTheme } from '../context/ThemeContext';
 import GradientButton from './GradientButton';
 import KeyboardScrollView from './KeyboardScrollView';
+import { IS_DESKTOP } from '../utils/layout';
 
 // Bottom sheet in the app's style: handle, colored icon + title, close button,
 // scrollable body and a Cancel / main-action footer. Used for every form that
@@ -29,11 +30,11 @@ export default function Sheet({
   const Body = scroll ? KeyboardScrollView : View;
 
   return (
-    <Modal statusBarTranslucent visible={visible} transparent animationType="slide" onRequestClose={close}>
-      <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={close} accessibilityLabel="Close" />
-        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) + 12 }]}>
-          <View style={styles.handle} />
+    <Modal statusBarTranslucent visible={visible} transparent animationType={IS_DESKTOP ? 'fade' : 'slide'} onRequestClose={close}>
+      <KeyboardAvoidingView style={[styles.overlay, IS_DESKTOP && styles.overlayDesktop]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <TouchableOpacity style={IS_DESKTOP ? StyleSheet.absoluteFill : { flex: 1 }} activeOpacity={1} onPress={close} accessibilityLabel="Close" />
+        <View style={[styles.sheet, IS_DESKTOP && styles.sheetDesktop, { paddingBottom: Math.max(insets.bottom, 12) + 12 }]}>
+          {IS_DESKTOP ? null : <View style={styles.handle} />}
           <View style={styles.header}>
             {icon ? (
               <View style={[styles.iconCircle, { backgroundColor: toneBg }]}>
@@ -156,6 +157,9 @@ const createStyles = (COLORS) => StyleSheet.create({
     backgroundColor: COLORS.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 10,
     borderWidth: COLORS.isDark ? 1 : 0, borderBottomWidth: 0, borderColor: COLORS.border,
   },
+  // Desktop (web): a centred dialog instead of a sheet from the bottom.
+  overlayDesktop: { justifyContent: 'center', alignItems: 'center', padding: 24 },
+  sheetDesktop: { width: '100%', maxWidth: 520, maxHeight: '88%', borderRadius: 24, borderBottomWidth: COLORS.isDark ? 1 : 0, paddingTop: 18 },
   handle: { width: 42, height: 5, borderRadius: 3, backgroundColor: COLORS.borderStrong, alignSelf: 'center', marginBottom: 14 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   iconCircle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },

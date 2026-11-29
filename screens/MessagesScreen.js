@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   View, Text, TouchableOpacity, StyleSheet, ScrollView, StatusBar, ActivityIndicator, RefreshControl, Platform,
 } from 'react-native';
@@ -15,6 +15,8 @@ import { getUserBasics } from "../utils/userCache";
 import { Image as CachedImage } from "expo-image";
 import { colorForName, FONTS } from "../constants/theme";
 import { useTheme } from '../context/ThemeContext';
+import ChatScreen from './ChatScreen';
+import { IS_DESKTOP } from '../utils/layout';
 const STATUSBAR_TOP = Platform.OS === 'android' ? (StatusBar.currentHeight || 24) : 0;
 
 
@@ -32,7 +34,17 @@ function timeAgo(date) {
   return d.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
-export default function MessagesScreen({ navigation }) {
+export default function MessagesScreen({ navigation, route }) {
+  // Desktop: the conversation shown in the right-hand pane. Chats opened
+  // elsewhere (Message Seller, profiles, notifications) arrive as `openChat`.
+  const [openChatParams, setOpenChatParams] = useState(null);
+  const requested = route?.params?.openChat;
+  useEffect(() => {
+    if (IS_DESKTOP && requested) setOpenChatParams(requested);
+  }, [requested]);
+  const paneNavigation = useMemo(() => new Proxy(navigation, {
+    get: (target, key) => (key === 'goBack' ? () => setOpenChatParams(null) : key === 'canGoBack' ? () => true : target[key]),
+  }), [navigation]);
   const { COLORS, styles } = useTheme(createStyles);
   const isFocused = useIsFocused();
   const [conversations, setConversations] = useState([]);
@@ -89,12 +101,15 @@ export default function MessagesScreen({ navigation }) {
         prev.map((c) => (c.id === convo.id ? { ...c, unread: 0 } : c))
       );
     }
-    navigation.navigate("Chat", {
+    const params = {
       conversationId: convo.id,
       otherUserId: convo.otherUserId,
       otherUserName: convo.otherUserName,
       listingName: convo.listingName,
-    });
+    };
+    // Desktop: the chat opens in the right-hand pane.
+    if (IS_DESKTOP) setOpenChatParams(params);
+    else navigation.navigate("Chat", params);
     // Then persist to Firestore in the background
     if (convo.unread > 0) {
       try {
@@ -127,8 +142,8 @@ export default function MessagesScreen({ navigation }) {
 
   const visibleConversations = conversations.filter((c) => !blockedIds.has(c.otherUserId));
 
-  return (
-    <SafeAreaView style={styles.safe} edges={['left','right']}>
+  const list = (
+    <SafeAreaView style={[styles.safe, IS_DESKTOP && styles.desktopList]} edges={['left','right']}>
       {isFocused && <StatusBar barStyle={COLORS.statusBar} />}
 
       <View style={styles.header}>
@@ -231,9 +246,36 @@ export default function MessagesScreen({ navigation }) {
       )}
     </SafeAreaView>
   );
+
+  if (!IS_DESKTOP) return list;
+  // Desktop (web on a computer): conversations on the left, the open chat
+  // on the right. The chat's back button closes it.
+  return (
+    <View style={styles.desktopPage}>
+      <View style={styles.desktopPanes}>
+        {list}
+        <View style={styles.desktopChat}>
+          {openChatParams ? (
+            <ChatScreen key={openChatParams.conversationId} route={{ params: openChatParams }} navigation={paneNavigation} />
+          ) : (
+            <View style={styles.desktopEmpty}>
+              <Ionicons name="chatbubbles-outline" size={56} color={COLORS.textMuted} />
+              <Text style={styles.desktopEmptyText}>Select a conversation to start chatting</Text>
+            </View>
+          )}
+        </View>
+      </View>
+    </View>
+  );
 }
 
 const createStyles = (COLORS) => StyleSheet.create({
+  desktopPage: { flex: 1, alignItems: 'center', backgroundColor: COLORS.background },
+  desktopPanes: { flex: 1, width: '100%', maxWidth: 1100, flexDirection: 'row', borderLeftWidth: 1, borderRightWidth: 1, borderColor: COLORS.border },
+  desktopList: { flexGrow: 0, flexShrink: 0, flexBasis: 380, width: 380, borderRightWidth: 1, borderRightColor: COLORS.border },
+  desktopChat: { flex: 1, backgroundColor: COLORS.background },
+  desktopEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  desktopEmptyText: { fontSize: 15, color: COLORS.textSecondary },
   safe: { flex: 1, backgroundColor: COLORS.surface, paddingTop: STATUSBAR_TOP },
   header: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12, backgroundColor: COLORS.surface },
   headerTitle: { fontSize: 24, fontFamily: FONTS.heading, color: COLORS.textPrimary, letterSpacing: -0.4 },
