@@ -231,11 +231,19 @@ export default function ProductDetailScreen({ route, navigation }) {
   // Shares a link that opens this listing in the app, instead of the
   // seller's phone number.
   const shareLink = async () => {
+    const url = listingShareUrl(product.id);
+    const message = `🛍️ ${product.name} · ${priceLabel(product).text}\nOn SLSU-GumaCart: ${url}`;
+    // Web version: the browser's share dialog where there is one (phones),
+    // otherwise copy the link.
+    if (Platform.OS === "web") {
+      try {
+        if (navigator.share) await navigator.share({ title: product.name, text: message, url });
+        else { await navigator.clipboard.writeText(url); Alert.alert("Link copied", "Paste it in Messenger or a Facebook group."); }
+      } catch (e) {}
+      return;
+    }
     try {
-      const url = listingShareUrl(product.id);
-      await Share.share({
-        message: `🛍️ ${product.name} · ${priceLabel(product).text}\nOn SLSU-GumaCart: ${url}`,
-      });
+      await Share.share({ message });
     } catch (e) {}
   };
 

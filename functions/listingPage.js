@@ -1,7 +1,8 @@
 // The web page behind shared listing links (https://gumacartfinal.web.app/listing/<id>,
 // routed here by firebase.json). It shows the item's photo, name and price,
 // so Messenger / Facebook previews show the item too, and opens the app:
-// on Android an intent link opens GumaCart (or comes back with ?noapp=1).
+// on Android an intent link opens GumaCart (or comes back with ?noapp=1);
+// elsewhere (computers, iPhones) the button opens the web version at /item/<id>.
 // Only active or sold listings are shown; anything else gets the plain page.
 
 const SITE = "https://gumacartfinal.web.app";
@@ -37,6 +38,7 @@ function renderListingPage(id, item) {
   const ogImage = image || `${SITE}/icon.png`;
   const url = `${SITE}/listing/${id}`;
   const appPath = id ? `listing/${id}` : "";
+  const webPath = id ? `/item/${id}` : "/";
   const intent = `intent://${appPath}#Intent;scheme=gumacart;package=${PACKAGE};S.browser_fallback_url=${encodeURIComponent(url + "?noapp=1")};end`;
 
   const card = shown ? `
@@ -96,15 +98,17 @@ function renderListingPage(id, item) {
   <main>
     ${shown ? "<div class=\"brand\"><img src=\"/icon.png\" alt=\"\">SLSU-GumaCart</div>" : ""}
     ${card}
-    <a class="btn" id="open" href="gumacart://${esc(appPath)}">Open in GumaCart</a>
-    <small id="note">Don't have the app yet? Ask a friend or the GumaCart team for it.</small>
+    <a class="btn" id="open" href="${esc(webPath)}">Open in GumaCart</a>
+    <small id="note">Opens the GumaCart web version. On Android, the GumaCart app opens it directly.</small>
   </main>
   <script>
     var isAndroid = /Android/i.test(navigator.userAgent);
     var intent = ${JSON.stringify(intent)};
     if (isAndroid) document.getElementById('open').href = intent;
     if (/[?&]noapp=1/.test(location.search)) {
-      document.getElementById('note').textContent = 'GumaCart isn\\u2019t installed on this phone. Ask a friend or the GumaCart team for the app, then tap the link again.';
+      document.getElementById('open').href = ${JSON.stringify(webPath)};
+      document.getElementById('open').textContent = 'Open in the web version';
+      document.getElementById('note').textContent = 'GumaCart isn\\u2019t installed on this phone, so it opens in your browser. Ask a friend or the GumaCart team for the app.';
     } else if (isAndroid) {
       location.replace(intent);
     }

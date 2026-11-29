@@ -52,7 +52,12 @@
       ]
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "name": "SLSU-GumaCart",
+      "shortName": "GumaCart",
+      "description": "The campus marketplace of SLSU Gumaca",
+      "themeColor": "#0B3A1C",
+      "backgroundColor": "#0B3A1C"
     },
     "plugins": [
       [

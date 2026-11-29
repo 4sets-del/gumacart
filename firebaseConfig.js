@@ -1,5 +1,6 @@
 import { initializeApp } from 'firebase/app';
-import { initializeAuth, getReactNativePersistence } from 'firebase/auth';
+import { Platform } from 'react-native';
+import { initializeAuth, getReactNativePersistence, browserLocalPersistence, indexedDBLocalPersistence } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 import { getFunctions } from 'firebase/functions';
@@ -24,8 +25,12 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 
+// Stay signed in: on phones in AsyncStorage, in the web version in the
+// browser's own storage.
 export const auth = initializeAuth(app, {
-  persistence: getReactNativePersistence(AsyncStorage),
+  persistence: Platform.OS === 'web'
+    ? [indexedDBLocalPersistence, browserLocalPersistence]
+    : getReactNativePersistence(AsyncStorage),
 });
 export const db = getFirestore(app);
 export const storage = getStorage(app);

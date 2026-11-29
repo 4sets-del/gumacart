@@ -1,3 +1,6 @@
+// Must be first: on the web it makes screens size themselves to the
+// phone-width column instead of the whole browser window.
+import './utils/webFrame';
 import React, { useEffect } from 'react';
 import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';

@@ -77,3 +77,6 @@ dist/
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Web version build (scripts/build-web.sh)
+web-build/

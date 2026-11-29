@@ -523,6 +523,10 @@ Both produce the same APK, signed with the same key (fetched from the Expo accou
 
 Profiles (`eas.json`): `preview` = APK for testing, `production` = Play Store bundle, `development` = dev client.
 
+### Web version
+
+The app also runs in the browser at `https://gumacartfinal.web.app`, built from the same code with Expo web (react-native-web). `scripts/build-web.sh` exports it to `web-build/` and copies in `hosting/` (App Links file, avatars, icon); `firebase.json` runs it before every hosting deploy and sends every path except `/listing/**` (the share pages) to the app. Differences from the phone app: it is shown as a phone-width column (`utils/webFrame.js`), login is kept in the browser's storage (`firebaseConfig.js`), there are no push notifications (the in-app list still works), sharing uses the browser's share dialog or copies the link, and listings open at `/item/<id>`.
+
 ### Deploy the backend
 
 ```bash

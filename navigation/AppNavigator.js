@@ -1,6 +1,6 @@
 import React, { useRef, useEffect, useState, useMemo } from 'react';
-import { View, StyleSheet } from 'react-native';
-import { NavigationContainer, DefaultTheme, DarkTheme, useNavigation } from '@react-navigation/native';
+import { View, StyleSheet, Platform } from 'react-native';
+import { NavigationContainer, DefaultTheme, DarkTheme, useNavigation, getPathFromState } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -56,8 +56,24 @@ const LINKING = {
   prefixes: [Linking.createURL('/'), 'gumacart://', SHARE_LINK_BASE],
   config: {
     screens: {
-      ProductDetail: 'listing/:id',
+      // On the web, /listing/<id> is the share page (listingPage function), so
+      // the web app shows listings at /item/<id> instead.
+      ProductDetail: Platform.OS === 'web' ? 'item/:id' : 'listing/:id',
     },
+  },
+  // Web address bar: listings are opened with the whole listing as a
+  // parameter; show just its id (/item/<id>) so the address can be reloaded
+  // and shared.
+  getPathFromState(state, options) {
+    const slim = (s) => s && {
+      ...s,
+      routes: s.routes.map((r) => ({
+        ...r,
+        params: r.name === 'ProductDetail' && r.params?.product ? { id: r.params.product.id } : r.params,
+        state: slim(r.state),
+      })),
+    };
+    return getPathFromState(slim(state), options);
   },
 };
 

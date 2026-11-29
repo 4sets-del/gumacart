@@ -3,8 +3,9 @@ import Constants from 'expo-constants';
 import { doc, updateDoc, arrayUnion, arrayRemove, setDoc, deleteField, FieldPath } from 'firebase/firestore';
 import { db } from '../firebaseConfig';
 
-// Detect Expo Go — push was removed from Expo Go in SDK 53.
-const isExpoGo = Constants.appOwnership === 'expo';
+// No push here: Expo Go (push was removed from Expo Go in SDK 53) and the
+// web version (the in-app notification list still works there).
+const isExpoGo = Constants.appOwnership === 'expo' || Platform.OS === 'web';
 
 let Notifications = null;
 

@@ -95,6 +95,20 @@ It needs Java 17 (`jdk17-openjdk`) and the Android SDK command-line tools in `~/
 - **If expo-notifications is ever upgraded, the patch has to be redone** for the new version; otherwise the install fails or the notification fixes silently disappear.
 - `scripts/check-push.js` (read-only) shows which accounts have paired phones.
 
+## Web version
+
+The same app also runs in a browser at **https://gumacartfinal.web.app** (Expo web / react-native-web). On a computer it shows as a phone-width column in the middle of the page.
+
+```bash
+bash scripts/build-web.sh        # builds web-build/ (also runs automatically on deploy)
+npx firebase-tools deploy --only hosting
+```
+
+- Same accounts, listings and chats as the phone app; everything updates live between them.
+- No push notifications on the web (the in-app 🔔 list still works), and no Android-only extras such as the full-gallery picker.
+- Listings open at `/item/<id>` in the web version. `/listing/<id>` stays the shared-link page; on a computer its "Open in GumaCart" button opens the web version.
+- Web-only code: `utils/webFrame.js` (the column), browser login storage in `firebaseConfig.js`, share via the browser in `ProductDetailScreen`.
+
 ## Deploying the backend
 
 ```bash
@@ -103,7 +117,7 @@ npx firebase-tools deploy --only functions,firestore:rules,firestore:indexes,sto
 
 - Cloud Functions need the Firebase **Blaze** plan. The scheduled ones (reservations, listing expiry) use Cloud Scheduler.
 - New indexes take a few minutes to build.
-- Shared listing links (`https://gumacartfinal.web.app/listing/<id>`) are pages built by the `listingPage` function (`functions/listingPage.js`), with the item's photo, name and price for link previews. `hosting/` holds the icon and letter avatars. `hosting/.well-known/assetlinks.json` lets Android open those links straight in the app; it holds the APK signing fingerprint, so add the Play Store signing fingerprint there when publishing.
+- Shared listing links (`https://gumacartfinal.web.app/listing/<id>`) are pages built by the `listingPage` function (`functions/listingPage.js`), with the item's photo, name and price for link previews. Hosting serves the web version (`web-build/`, built by `scripts/build-web.sh` before each hosting deploy) plus the files in `hosting/`: the icon and letter avatars. `hosting/.well-known/assetlinks.json` lets Android open those links straight in the app; it holds the APK signing fingerprint, so add the Play Store signing fingerprint there when publishing.
 - If the deploy asks to delete indexes that aren't in `firestore.indexes.json`, answer **N**.
 
 ## Admin
