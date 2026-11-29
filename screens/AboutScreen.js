@@ -54,9 +54,12 @@ export default function AboutScreen({ navigation }) {
 
         {/* App Hero */}
         <View style={styles.heroBanner}>
-          {/* SLSU Gumaca campus building under a green tint */}
+          {/* Illustrated campus banner (1500x1000; the art stays in the middle
+              band, so it fits the phone's 3:2 and the wide desktop banner).
+              width/height 100%: otherwise Android draws it at full size and
+              only its top-left corner shows. */}
           <Image source={require("../assets/about-banner.jpg")} style={styles.heroPhoto} resizeMode="cover" />
-          <LinearGradient colors={["rgba(20,83,43,0.35)", "rgba(20,83,43,0.88)"]} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={["rgba(20,83,43,0.15)", "rgba(20,83,43,0.7)"]} style={StyleSheet.absoluteFill} />
           <Image source={require("../assets/icon.png")} style={styles.heroLogo} />
           <Text style={styles.heroAppName}>SLSU-GumaCart</Text>
           <Text style={styles.heroTagline}>The Official SLSU Student Marketplace</Text>
@@ -152,7 +155,7 @@ const createStyles = (COLORS) => StyleSheet.create({
 
   // Hero
   heroBanner: { margin: 16, backgroundColor: COLORS.primary, borderRadius: 24, padding: 28, alignItems: "center", overflow: "hidden" },
-  heroPhoto: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
+  heroPhoto: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" },
   heroLogo: { width: 72, height: 72, borderRadius: 18, marginBottom: 14, borderWidth: 2, borderColor: "rgba(255,255,255,0.4)" },
   heroAppName: { fontSize: 26, fontFamily: FONTS.heading, color: "#fff", marginBottom: 6, letterSpacing: -0.3 },
   heroTagline: { fontSize: 13, color: "rgba(255,255,255,0.85)", marginBottom: 14, textAlign: "center" },
