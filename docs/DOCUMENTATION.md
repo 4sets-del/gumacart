@@ -376,7 +376,7 @@ Letter avatars are pre-generated PNGs on Hosting (`hosting/avatars/<colour>/<let
 - **Dark mode** — every screen uses `useTheme()` colours (`constants/theme.js`, `context/ThemeContext.js`).
 - **App tour** — an interactive walkthrough of the Home screen (`components/CoachMark.js`), shown once and available in Settings.
 - **Offline** — a non-blocking "You're offline" banner; cached listings still show.
-- **Splash screen** — a logo circle that expands into the full campus design (`scripts/make-splash.sh`).
+- **Opening animation** — about 1 second while the app loads: the cart logo drives in, a green ring pulses around it, and the name and tagline rise in; then the app opens (`screens/SplashScreen.js`). Android's system splash before it is plain dark green, so there's no jump.
 - **Pop-ups** — themed alerts (`components/AppAlert.js`) and one sheet design for every form (`components/Sheet.js`); forms keep the focused field above the keyboard (`components/KeyboardScrollView.js`).
 - **Crash reporting** — opt-in Sentry reports, and an error screen instead of a crash (`components/ErrorBoundary.js`).
 - **Accessibility** — labels on icon-only buttons.
@@ -551,7 +551,6 @@ npx expo export --platform android   # the bundle builds
 |---|---|
 | `npm run privacy` (`scripts/export-privacy.js`) | Regenerates `PRIVACY.md` from `constants/privacy.js` |
 | `scripts/make-icons.sh` | Generates every app icon from the logo (`scripts/logo.png`) |
-| `scripts/make-splash.sh` | Generates the splash images (uses the same logo) |
 | `scripts/make-avatars.sh` | Generates the letter avatars in `hosting/avatars/` |
 | `scripts/check-push.js <key.json>` | Read-only: which accounts have paired phones (direct notifications) |
 | `scripts/delete-non-slsu.js <key.json> [--delete]` | Lists (or deletes) accounts that aren't `@slsu.edu.ph` |

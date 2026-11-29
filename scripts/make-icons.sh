@@ -3,14 +3,19 @@
 # SLSU cart on a dark green glossy tile, 480x480).
 #   assets/icon.png                      app icon (the logo as is)
 #   scripts/logo-emblem.png              the cart + ring cut out of the tile
-#                                        (used here and by make-splash.sh)
+#                                        (used here)
 #   assets/android-icon-background.png   adaptive icon background (dark green)
 #   assets/android-icon-foreground.png   adaptive icon foreground (emblem)
 #   assets/android-icon-monochrome.png   themed (one-color) icon
 #   assets/notification-icon.png         status-bar icon (white silhouette)
 #   assets/favicon.png, hosting/icon.png small copies
+#   assets/splash-emblem.png             the logo in the opening animation
+#                                        (screens/SplashScreen.js)
+#   assets/splash-icon.png               Android's system splash image: empty,
+#                                        so it shows only the dark green from
+#                                        app.json and the animation takes over
 # Needs: ImageMagick 7 (magick), rsvg-convert.
-# Run from the project root:  bash scripts/make-icons.sh   (then make-splash.sh)
+# Run from the project root:  bash scripts/make-icons.sh
 set -euo pipefail
 SRC=scripts/logo.png
 TMP=$(mktemp -d)
@@ -44,4 +49,6 @@ magick -size 96x96 xc:white \( scripts/logo-emblem.png -alpha extract -resize 94
 
 magick assets/icon.png -resize 48x48 assets/favicon.png
 magick assets/icon.png -resize 256x256 hosting/icon.png
+magick scripts/logo-emblem.png -resize 640x640 -strip assets/splash-emblem.png
+magick -size 1024x1024 xc:none PNG32:assets/splash-icon.png
 echo "Icons written to assets/, hosting/icon.png and scripts/logo-emblem.png"

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { View, StyleSheet, Platform } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme, useNavigation, getPathFromState } from '@react-navigation/native';
 import { navigationRef } from './navigationRef';
@@ -318,6 +318,9 @@ export default function AppNavigator() {
   // Keeps "Active now" fresh for others while this person has the app open.
   usePresenceHeartbeat(user && emailVerified && schoolAccess && !isBanned ? user.uid : null);
   const { COLORS, isDark } = useTheme();
+  // The opening animation plays once (about 1 s), even if loading is faster.
+  const [introDone, setIntroDone] = useState(false);
+  const finishIntro = useCallback(() => setIntroDone(true), []);
 
   // Background shown between and behind screens, so switching screens never
   // flashes white in dark mode.
@@ -374,8 +377,8 @@ export default function AppNavigator() {
     return unsubscribe;
   }, []);
 
-  if (loading) {
-    return <SplashScreen />;
+  if (loading || !introDone) {
+    return <SplashScreen onDone={finishIntro} />;
   }
 
   return (
