@@ -83,7 +83,14 @@ const LINKING = {
 // Keep the previous screen rendered underneath the current one. Otherwise
 // Android hides it to save memory and, on going back, shows the empty window
 // for a frame before it reappears (a brief white flash).
-const STACK_OPTIONS = { headerShown: false, detachPreviousScreen: false };
+const STACK_OPTIONS = {
+  headerShown: false, detachPreviousScreen: false,
+  // Web: each screen scrolls inside itself, like on phones. Without this,
+  // React Navigation makes the whole browser page scroll on mobile browsers,
+  // which the app's layout doesn't allow, so nothing scrolled. (Its header
+  // isn't shown anyway.)
+  ...(Platform.OS === 'web' ? { headerMode: 'float' } : {}),
+};
 
 // Desktop (web on a computer): screens designed for phones sit in a centred
 // column; Home, listings and Messages have their own wide layouts. On phones
