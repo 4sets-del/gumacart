@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { tick, bump } from '../utils/haptics';
 import {
   View,
   Text,
@@ -176,6 +177,7 @@ export default function HomeScreen({ navigation, route }) {
   }, []);
 
   const onRefresh = async () => {
+    bump();
     setRefreshing(true);
     setRefreshing(false);
   };
@@ -207,7 +209,7 @@ export default function HomeScreen({ navigation, route }) {
         snapToInterval={BANNER_W + SPACING.md}
         decelerationRate="fast"
         contentContainerStyle={{ paddingHorizontal: SPACING.lg, gap: SPACING.md }}
-        onMomentumScrollEnd={(e) => setBannerIndex(Math.round(e.nativeEvent.contentOffset.x / (BANNER_W + SPACING.md)))}
+        onMomentumScrollEnd={(e) => { const i = Math.round(e.nativeEvent.contentOffset.x / (BANNER_W + SPACING.md)); if (i !== bannerIndex) tick(); setBannerIndex(i); }}
       >
         {BANNERS.map((b) => (
           <LinearGradient key={b.title} colors={b.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.banner}>
@@ -244,7 +246,7 @@ export default function HomeScreen({ navigation, route }) {
           <Text style={styles.categoryLabel}>All</Text>
         </TouchableOpacity>
         {CATEGORIES.map((cat) => (
-          <TouchableOpacity key={cat.name} style={styles.categoryItem} activeOpacity={0.7} onPress={() => openCategory(cat.name)}>
+          <TouchableOpacity key={cat.name} style={styles.categoryItem} activeOpacity={0.7} onPress={() => { tick(); openCategory(cat.name); }}>
             <View style={[styles.categoryCircle, { backgroundColor: categoryTint(cat), borderColor: cat.color + '40' }]}>
               <Text style={styles.categoryEmoji}>{cat.emoji}</Text>
             </View>
@@ -311,7 +313,7 @@ export default function HomeScreen({ navigation, route }) {
                 <TouchableOpacity
                   key={t.id}
                   activeOpacity={0.8}
-                  onPress={() => setTypeFilter(t.id)}
+                  onPress={() => { tick(); setTypeFilter(t.id); }}
                   style={[styles.typeChip, { borderColor: t.color + '55' }, active && { backgroundColor: t.color, borderColor: t.color }]}
                 >
                   <Ionicons name={t.icon} size={14} color={active ? '#fff' : t.color} />

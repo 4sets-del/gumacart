@@ -1,4 +1,5 @@
 import React from 'react';
+import { tick } from '../utils/haptics';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { RADIUS, FONTS } from '../constants/theme';
@@ -50,7 +51,7 @@ export default function PostTypeSheet({ visible, onClose, onPick, selected, prof
                   : [{ backgroundColor: t.bg, borderColor: t.id === selected ? t.color : t.color + '33' }, t.id === selected && styles.cardOn],
               ]}
               activeOpacity={0.8}
-              onPress={() => onPick(t.id)}
+              onPress={() => { tick(); onPick(t.id); }}
               disabled={locked}
               accessibilityRole="button"
               accessibilityState={{ disabled: locked }}

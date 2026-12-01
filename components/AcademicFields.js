@@ -1,4 +1,5 @@
 import React from 'react';
+import { tick } from '../utils/haptics';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { COURSES, YEAR_LEVELS, yearLabel, courseName } from '../constants/school';
 import { RADIUS } from '../constants/theme';
@@ -21,7 +22,7 @@ export default function AcademicFields({ course, onCourse, yearLevel, onYearLeve
               key={d.code}
               style={[styles.chip, on && styles.chipOn]}
               activeOpacity={0.8}
-              onPress={() => onCourse(d.code)}
+              onPress={() => { tick(); onCourse(d.code); }}
               accessibilityRole="radio"
               accessibilityState={{ selected: on }}
               accessibilityLabel={courseName(d.code)}
@@ -44,7 +45,7 @@ export default function AcademicFields({ course, onCourse, yearLevel, onYearLeve
                   key={y}
                   style={[styles.chip, styles.yearChip, on && styles.chipOn]}
                   activeOpacity={0.8}
-                  onPress={() => onYearLevel(y)}
+                  onPress={() => { tick(); onYearLevel(y); }}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: on }}
                   accessibilityLabel={yearLabel(y)}

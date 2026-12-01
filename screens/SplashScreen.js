@@ -18,14 +18,17 @@ const LOGO = Math.min(W * 0.56, 240);
 const native = Platform.OS !== 'web';
 const WORDS = ['Buy', 'Sell', 'Exchange', 'Donate'];
 
-export default function SplashScreen({ onDone }) {
-  const [drive] = useState(() => new Animated.Value(0));
-  const [ring] = useState(() => new Animated.Value(0));
-  const [text] = useState(() => new Animated.Value(0));
+// `still`: the finished last frame, no animation (used for the fade-out).
+export default function SplashScreen({ onDone, still = false }) {
+  const start = still ? 1 : 0;
+  const [drive] = useState(() => new Animated.Value(start));
+  const [ring] = useState(() => new Animated.Value(start));
+  const [text] = useState(() => new Animated.Value(start));
   const [spinner] = useState(() => new Animated.Value(0));
-  const [words] = useState(() => WORDS.map(() => new Animated.Value(0)));
+  const [words] = useState(() => WORDS.map(() => new Animated.Value(start)));
 
   useEffect(() => {
+    if (still) return undefined;
     Animated.parallel([
       Animated.timing(drive, { toValue: 1, duration: 350, easing: Easing.out(Easing.cubic), useNativeDriver: native }),
       Animated.timing(ring, { toValue: 1, duration: 350, delay: 250, easing: Easing.out(Easing.quad), useNativeDriver: native }),
@@ -35,7 +38,7 @@ export default function SplashScreen({ onDone }) {
     const done = setTimeout(() => onDone?.(), 1000);
     Animated.timing(spinner, { toValue: 1, duration: 300, delay: 1600, useNativeDriver: native }).start();
     return () => clearTimeout(done);
-  }, [drive, ring, text, words, spinner, onDone]);
+  }, [drive, ring, text, words, spinner, onDone, still]);
 
   const logoStyle = {
     opacity: drive.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }),

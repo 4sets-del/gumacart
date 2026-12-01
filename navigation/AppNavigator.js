@@ -1,15 +1,15 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
-import { View, StyleSheet, Platform } from 'react-native';
+import { View, StyleSheet, Platform, Animated } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme, useNavigation, getPathFromState } from '@react-navigation/native';
 import { navigationRef } from './navigationRef';
 import { DesktopNav, inColumn, AuthFrame, ChatInMessages } from './DesktopShell';
 import { IS_DESKTOP, COLUMN_WIDTH } from '../utils/layout';
-import { createStackNavigator } from '@react-navigation/stack';
+import { createStackNavigator, TransitionPresets, CardStyleInterpolators } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
+import { tick } from '../utils/haptics';
 import * as Linking from 'expo-linking';
 import { SHARE_LINK_BASE } from '../constants/listings';
 import { collection, query, where, onSnapshot, doc, getDoc } from 'firebase/firestore';
@@ -83,7 +83,21 @@ const LINKING = {
 // Keep the previous screen rendered underneath the current one. Otherwise
 // Android hides it to save memory and, on going back, shows the empty window
 // for a frame before it reappears (a brief white flash).
+// Screen transitions: the new screen slides in from the right while the one
+// behind slides a little left and dims (iPhone/Messenger feel), and you can
+// swipe from the left edge to go back. On computers (web) a quick fade, which
+// suits a wide screen better. The screen behind always keeps its background,
+// so there's never a black flash.
+const SLIDE = IS_DESKTOP
+  ? { cardStyleInterpolator: CardStyleInterpolators.forFadeFromCenter, gestureEnabled: false, animation: 'default' }
+  : { ...TransitionPresets.SlideFromRightIOS, gestureEnabled: true, gestureResponseDistance: 60, animation: 'default' };
+// (animation: 'default' also turns transitions on in browsers, where React
+// Navigation leaves them off unless asked.)
+// Forms (Create Listing, Search) come up from the bottom like a sheet.
+const FROM_BOTTOM = IS_DESKTOP ? SLIDE : { ...TransitionPresets.ModalSlideFromBottomIOS, gestureEnabled: false, animation: 'default' };
+
 const STACK_OPTIONS = {
+  ...SLIDE,
   headerShown: false, detachPreviousScreen: false,
   // Web: each screen scrolls inside itself, like on phones. Without this,
   // React Navigation makes the whole browser page scroll on mobile browsers,
@@ -167,11 +181,13 @@ function MainTabs() {
     <>
       <Tab.Navigator
         // A light tap vibration so every tab press feels instant.
-        screenListeners={{ tabPress: () => { Haptics.selectionAsync().catch(() => {}); } }}
+        screenListeners={{ tabPress: () => { tick(); } }}
         screenOptions={({ route }) => ({
           headerShown: false,
           // Tabs that aren't visible stop re-rendering until you come back.
           freezeOnBlur: true,
+          // A quick slide-and-fade between tabs instead of a hard cut.
+          animation: IS_DESKTOP ? 'fade' : 'shift',
           tabBarActiveTintColor: COLORS.primary,
           tabBarInactiveTintColor: COLORS.textMuted,
           tabBarStyle: IS_DESKTOP ? { display: 'none' } : {
@@ -249,8 +265,8 @@ function AppStack() {
       <Stack.Screen name="Terms"         component={DESKTOP.Terms} />
       <Stack.Screen name="Privacy"       component={DESKTOP.Privacy} />
       <Stack.Screen name="AdminPanel"    component={DESKTOP.AdminPanel} />
-      <Stack.Screen name="CreateListing" component={DESKTOP.CreateListing} />
-      <Stack.Screen name="Search"        component={DESKTOP.Search} />
+      <Stack.Screen name="CreateListing" component={DESKTOP.CreateListing} options={FROM_BOTTOM} />
+      <Stack.Screen name="Search"        component={DESKTOP.Search} options={FROM_BOTTOM} />
       <Stack.Screen name="Verification"  component={DESKTOP.Verification} />
     </Stack.Navigator>
   );
@@ -382,16 +398,36 @@ export default function AppNavigator() {
   }
 
   return (
-    <NavigationContainer ref={navigationRef} theme={navTheme} linking={LINKING}>
-      {!user
-        ? <AuthStack />
-        : !schoolAccess
-          ? <SchoolEmailStack />
-        : !emailVerified
-          ? <EmailVerifyStack />
-          : isBanned
-            ? <BannedStack />
-            : <AppStack />}
-    </NavigationContainer>
+    <View style={{ flex: 1 }}>
+      <NavigationContainer ref={navigationRef} theme={navTheme} linking={LINKING}>
+        {!user
+          ? <AuthStack />
+          : !schoolAccess
+            ? <SchoolEmailStack />
+          : !emailVerified
+            ? <EmailVerifyStack />
+            : isBanned
+              ? <BannedStack />
+              : <AppStack />}
+      </NavigationContainer>
+      {/* The opening animation's last frame fades away over the first screen
+          (instead of a cut), then is removed. */}
+      <SplashFadeOut />
+    </View>
+  );
+}
+
+function SplashFadeOut() {
+  const [opacity] = useState(() => new Animated.Value(1));
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    Animated.timing(opacity, { toValue: 0, duration: 260, useNativeDriver: Platform.OS !== 'web' })
+      .start(() => setGone(true));
+  }, [opacity]);
+  if (gone) return null;
+  return (
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity }]}>
+      <SplashScreen still />
+    </Animated.View>
   );
 }

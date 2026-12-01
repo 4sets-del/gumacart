@@ -1,4 +1,5 @@
 import { useIsFocused } from "@react-navigation/native";
+import { tick } from '../utils/haptics';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import {
   View, Text, TouchableOpacity, StyleSheet, ScrollView, StatusBar, Share, Dimensions, Modal, FlatList, Platform, ActivityIndicator,
@@ -470,7 +471,7 @@ export default function ProductDetailScreen({ route, navigation }) {
               showsHorizontalScrollIndicator={false}
               bounces={false}
               getItemLayout={(_, index) => ({ length: SCREEN_WIDTH, offset: SCREEN_WIDTH * index, index })}
-              onMomentumScrollEnd={(e) => setActiveImageIndex(Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH))}
+              onMomentumScrollEnd={(e) => { const i = Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH); if (i !== activeImageIndex) tick(); setActiveImageIndex(i); }}
               renderItem={({ item, index }) => (item.video ? (
                 <InlineVideo
                   uri={item.uri}
@@ -689,7 +690,7 @@ export default function ProductDetailScreen({ route, navigation }) {
             bounces={false}
             initialScrollIndex={fullscreenIndex}
             getItemLayout={(_, index) => ({ length: SCREEN_WIDTH, offset: SCREEN_WIDTH * index, index })}
-            onMomentumScrollEnd={(e) => setFullscreenIndex(Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH))}
+            onMomentumScrollEnd={(e) => { const i = Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH); if (i !== fullscreenIndex) tick(); setFullscreenIndex(i); }}
             renderItem={({ item }) => (
               <View style={{ width: SCREEN_WIDTH, height: SCREEN_HEIGHT, justifyContent: "center", alignItems: "center" }}>
                 <ZoomableImage uri={item} style={{ width: SCREEN_WIDTH, height: SCREEN_HEIGHT }} onZoomChange={setPhotoZoomed} />

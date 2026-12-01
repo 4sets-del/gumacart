@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
+import { tick, hapticsEnabled, setHapticsEnabled } from '../utils/haptics';
 import {
-  View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Switch,
+  View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Switch, Platform,
 } from 'react-native';
 import { LinearGradient } from "expo-linear-gradient";
 import { Alert } from '../components/AppAlert';
@@ -31,6 +32,7 @@ import { normalizeCourse, isValidAge, MIN_AGE, MAX_AGE } from '../constants/scho
 
 export default function SettingsScreen({ navigation }) {
   const { COLORS, styles, mode, setMode } = useTheme(createStyles);
+  const [vibration, setVibration] = useState(hapticsEnabled());
   const user = auth.currentUser;
 
   const [showEditModal, setShowEditModal] = useState(false);
@@ -260,7 +262,7 @@ export default function SettingsScreen({ navigation }) {
                 key={opt.id}
                 style={[styles.appearanceOption, active && styles.appearanceOptionActive]}
                 activeOpacity={0.8}
-                onPress={() => setMode(opt.id)}
+                onPress={() => { tick(); setMode(opt.id); }}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: active }}
               >
@@ -271,6 +273,11 @@ export default function SettingsScreen({ navigation }) {
           })}
         </View>
         <Text style={styles.appearanceHint}>"System" follows your phone's light or dark setting.</Text>
+        {Platform.OS !== 'web' ? (
+          <View style={[styles.card, { marginTop: 6 }]}>
+            <ToggleRow icon="pulse" iconColor="#0D9488" label="Vibration" sub="Light clicks when you choose, swipe or refresh" value={vibration} onChange={(v) => { setVibration(v); setHapticsEnabled(v); }} isLast />
+          </View>
+        ) : null}
 
         <Text style={styles.sectionLabel}>Notifications</Text>
         <View style={styles.card}>
@@ -445,7 +452,7 @@ function ToggleRow({ icon, label, sub, value, onChange, isLast, iconColor, disab
         <Text style={styles.settingLabel}>{label}</Text>
         {sub ? <Text style={styles.settingSub}>{sub}</Text> : null}
       </View>
-      <Switch value={value} onValueChange={onChange} disabled={disabled} trackColor={{ false: COLORS.border, true: COLORS.primaryLighter }} thumbColor={value ? COLORS.primary : "#f4f3f4"} />
+      <Switch value={value} onValueChange={(v) => { tick(); onChange(v); }} disabled={disabled} trackColor={{ false: COLORS.border, true: COLORS.primaryLighter }} thumbColor={value ? COLORS.primary : "#f4f3f4"} />
     </View>
   );
 }

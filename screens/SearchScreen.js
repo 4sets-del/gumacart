@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import { tick } from '../utils/haptics';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet, StatusBar, FlatList, ScrollView, Image,
   ActivityIndicator,
@@ -49,7 +50,7 @@ function Chip({ selected, label, emoji, onPress }) {
     <TouchableOpacity
       style={[styles.fChip, selected && styles.fChipOn]}
       activeOpacity={0.8}
-      onPress={onPress}
+      onPress={() => { tick(); onPress?.(); }}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected }}
     >

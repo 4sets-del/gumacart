@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { tick } from '../utils/haptics';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, KeyboardAvoidingView, Image, Platform,
 } from 'react-native';
@@ -450,11 +451,11 @@ export default function CreateListingScreen({ navigation, route }) {
                 <Text style={styles.required}>{quantity > 1 ? "sold one at a time" : "single item"}</Text>
               </View>
               <View style={styles.qtyRow}>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Decrease quantity" style={styles.qtyBtn} onPress={() => setQuantity((q) => Math.max(1, q - 1))}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Decrease quantity" style={styles.qtyBtn} onPress={() => { tick(); setQuantity((q) => Math.max(1, q - 1)); }}>
                   <Ionicons name="remove" size={20} color={COLORS.textPrimary} />
                 </TouchableOpacity>
                 <Text style={styles.qtyValue}>{quantity}</Text>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Increase quantity" style={styles.qtyBtn} onPress={() => setQuantity((q) => Math.min(99, q + 1))}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Increase quantity" style={styles.qtyBtn} onPress={() => { tick(); setQuantity((q) => Math.min(99, q + 1)); }}>
                   <Ionicons name="add" size={20} color={COLORS.textPrimary} />
                 </TouchableOpacity>
               </View>
@@ -469,7 +470,7 @@ export default function CreateListingScreen({ navigation, route }) {
                 key={cat.name}
                 activeOpacity={0.8}
                 style={[styles.chip, category === cat.name && styles.chipActive]}
-                onPress={() => setCategory(cat.name)}
+                onPress={() => { tick(); setCategory(cat.name); }}
               >
                 <Text style={styles.chipIcon}>{cat.emoji}</Text>
                 <Text style={[styles.chipLabel, category === cat.name && styles.chipLabelActive]}>{cat.name}</Text>
@@ -490,7 +491,7 @@ export default function CreateListingScreen({ navigation, route }) {
                 key={c}
                 activeOpacity={0.8}
                 style={[styles.conditionBtn, condition === c && styles.conditionBtnActive]}
-                onPress={() => setCondition(condition === c && conditionOptional ? "" : c)}
+                onPress={() => { tick(); setCondition(condition === c && conditionOptional ? "" : c); }}
               >
                 <Text style={[styles.conditionLabel, condition === c && styles.conditionLabelActive]}>{c}</Text>
               </TouchableOpacity>
@@ -507,7 +508,7 @@ export default function CreateListingScreen({ navigation, route }) {
                 key={loc}
                 activeOpacity={0.8}
                 style={[styles.chip, spotChoice === loc && styles.chipActive]}
-                onPress={() => setSpotChoice(loc)}
+                onPress={() => { tick(); setSpotChoice(loc); }}
               >
                 <Ionicons name="location-sharp" size={13} color={spotChoice === loc ? "#fff" : COLORS.textMuted} style={{ marginRight: 4 }} />
                 <Text style={[styles.chipLabel, spotChoice === loc && styles.chipLabelActive]}>{loc}</Text>

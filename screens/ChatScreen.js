@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { tick } from '../utils/haptics';
 import {
   View, Text, TouchableOpacity, StyleSheet, ScrollView, Modal, Platform, StatusBar, TextInput, KeyboardAvoidingView, ActivityIndicator, Keyboard,
 } from "react-native";
@@ -20,7 +21,6 @@ import { academicLabel } from "../constants/school";
 import Sheet, { SheetOption } from "../components/Sheet";
 import { VoiceRecorder, VoiceBubble } from "../components/VoiceMessage";
 import ZoomableImage from "../components/ZoomableImage";
-import * as Haptics from "expo-haptics";
 import { markSoldTo } from "../utils/sales";
 import { dealWords } from "../constants/listings";
 import { usePresence } from "../utils/presence";
@@ -481,7 +481,7 @@ export default function ChatScreen({ route, navigation }) {
     ? ["Available pa po ✅", "Saan po tayo magkikita?", "Kailan po kayo free?", "Sold na po, sorry 🙏", "Salamat po! 😊"]
     : ["Available pa po?", "Magkano po last price?", "Saan po tayo magkikita?", "Kailan po kayo free?", "Sige po, kukunin ko", "Salamat po! 😊"];
   const sendQuick = (t) => {
-    Haptics.selectionAsync().catch(() => {});
+    tick();
     sendMessage({ text: t, type: "text" });
   };
 

@@ -1,11 +1,11 @@
 import React from 'react';
+import { bump } from '../utils/haptics';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { RADIUS, SHADOWS, FONTS, colorForName } from '../constants/theme';
 import { useTheme } from '../context/ThemeContext';
 import { useWishlist, toggleSaved } from '../utils/wishlist';
-import * as Haptics from 'expo-haptics';
 import { listingImage, listingTitle, priceLabel, typeMeta, categoryMeta, shortTimeAgo, listedMs } from '../constants/listings';
 
 function Rating({ rating, size = 11 }) {
@@ -32,7 +32,7 @@ export function SaveButton({ item, size = 16, style, plain = false }) {
   return (
     <TouchableOpacity
       style={style || styles.heart}
-      onPress={() => { Haptics.selectionAsync().catch(() => {}); toggleSaved(item).catch(() => {}); }}
+      onPress={() => { bump(); toggleSaved(item).catch(() => {}); }}
       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       accessibilityRole="button"
       accessibilityLabel={saved ? 'Remove from saved' : 'Save item'}
