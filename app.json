@@ -88,7 +88,18 @@
           "microphonePermission": "Allow GumaCart to use the microphone to record voice messages."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "buildArchs": [
+              "arm64-v8a",
+              "armeabi-v7a"
+            ]
+          }
+        }
+      ]
     ],
     "extra": {
       "eas": {
