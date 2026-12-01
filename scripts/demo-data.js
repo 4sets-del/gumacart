@@ -1,4 +1,4 @@
-// Demo data for presentations: 10 student accounts, 1 admin (different courses and
+// Demo data for presentations: 10 student accounts, 1 faculty, 1 admin (different courses and
 // year levels) and 20 approved listings with photos (scripts/demo/images,
 // credits in scripts/demo/CREDITS.md). Everything it creates is marked
 // demo: true, so it can be removed again in one go.
@@ -45,6 +45,8 @@ const USERS = [
   { key: 'bea', name: 'Bea Marquez', course: 'BIT-CPT', year: 4, age: 21, address: 'Brgy. Mabini | Gumaca', unverified: true },
   // Demo administrator: full Admin Panel access (approve IDs and listings,
   // reports, appeals, bans, insights). No listings of its own.
+  // Faculty member (approved faculty request, verified so they can post).
+  { key: 'faculty', name: 'Prof. Ramon Castillo', course: 'BIT-CPT', year: null, age: 45, address: 'Brgy. Poblacion | Gumaca', role: 'faculty', facultyRequest: 'approved' },
   { key: 'admin', name: 'GumaCart Admin', course: null, year: null, age: 25, address: 'SLSU Gumaca Campus | Gumaca', role: 'admin' },
 ];
 const emailOf = (key) => `gumacart.demo.${key}@slsu.edu.ph`;
@@ -103,7 +105,7 @@ async function create() {
     uids[u.key] = user.uid;
     await db.collection('users').doc(user.uid).set({
       uid: user.uid, name: u.name, email: emailOf(u.key), address: u.address, age: u.age,
-      role: u.role || 'student', facultyRequest: 'none', course: u.course, yearLevel: u.year,
+      role: u.role || 'student', facultyRequest: u.facultyRequest || 'none', course: u.course, yearLevel: u.year,
       verificationStatus: u.unverified ? null : 'verified', createdAt: FieldValue.serverTimestamp(), demo: true,
     });
     console.log(`  user  ${u.name} (${u.course}, year ${u.year})`);
