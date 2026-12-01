@@ -240,10 +240,10 @@ export default function ProfileScreen({ navigation }) {
                 {isVerified && (
                   <View style={styles.verifiedBadge}>
                     <Ionicons name="checkmark-circle" size={13} color={COLORS.primary} />
-                    <Text style={styles.verifiedText}>Verified SLSU Student</Text>
+                    <Text style={styles.verifiedText}>{userData?.role === "faculty" ? "Verified SLSU Faculty" : "Verified SLSU Student"}</Text>
                   </View>
                 )}
-                {userData?.role === "faculty" && (
+                {userData?.role === "faculty" && !(isVerified) && (
                   <View style={[styles.verifiedBadge, { backgroundColor: COLORS.accentLight }]}>
                     <Ionicons name="briefcase" size={12} color={COLORS.warning} />
                     <Text style={[styles.verifiedText, { color: COLORS.warning }]}>Faculty</Text>

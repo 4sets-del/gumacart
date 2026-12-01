@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { tick } from '../utils/haptics';
 import {
   View, Text, TouchableOpacity, StyleSheet, ScrollView, StatusBar, ActivityIndicator, RefreshControl, Image, Modal, } from 'react-native';
 import { Alert } from '../components/AppAlert';
@@ -32,7 +33,7 @@ function StarRating({ rating, size = 20, onPress }) {
   return (
     <View style={{ flexDirection: "row", gap: 4 }}>
       {[1, 2, 3, 4, 5].map((star) => (
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${star} star${star > 1 ? "s" : ""}`} key={star} onPress={() => onPress?.(star)} disabled={!onPress} activeOpacity={0.6}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${star} star${star > 1 ? "s" : ""}`} key={star} onPress={() => { tick(); onPress?.(star); }} disabled={!onPress} activeOpacity={0.6}>
           <Ionicons name={star <= rating ? "star" : "star-outline"} size={size} color={star <= rating ? COLORS.star : "#D5D5D5"} />
         </TouchableOpacity>
       ))}
@@ -379,10 +380,10 @@ export default function SellerProfileScreen({ route, navigation }) {
                 {seller?.verificationStatus === "verified" && (
                   <View style={styles.verifiedBadge}>
                     <Ionicons name="checkmark-circle" size={13} color={COLORS.primary} />
-                    <Text style={styles.verifiedText}>Verified SLSU Student</Text>
+                    <Text style={styles.verifiedText}>{seller?.role === "faculty" ? "Verified SLSU Faculty" : "Verified SLSU Student"}</Text>
                   </View>
                 )}
-                {seller?.role === "faculty" && (
+                {seller?.role === "faculty" && !(seller?.verificationStatus === "verified") && (
                   <View style={[styles.verifiedBadge, { backgroundColor: COLORS.accentLight }]}>
                     <Ionicons name="briefcase" size={12} color={COLORS.warning} />
                     <Text style={[styles.verifiedText, { color: COLORS.warning }]}>Faculty</Text>
