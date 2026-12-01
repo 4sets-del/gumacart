@@ -33,14 +33,13 @@ export function normalizeCourse(code) {
   return RENAMED_COURSES[code] || code || null;
 }
 
-export const YEAR_LEVELS = [1, 2, 3, 4];
-
-// Allowed ages on Sign Up and Edit Profile (students and faculty).
-export const MIN_AGE = 12;
-export const MAX_AGE = 100;
-export const isValidAge = (age) => Number.isInteger(Number(age)) && Number(age) >= MIN_AGE && Number(age) <= MAX_AGE;
+// Year level: 1st–4th year, or "faculty" for teachers and staff. Everyone is
+// the same kind of account; faculty just pick "Faculty" here.
+export const YEAR_LEVELS = [1, 2, 3, 4, 'faculty'];
+export const isFacultyYear = (year) => year === 'faculty';
 
 export function yearLabel(year) {
+  if (isFacultyYear(year)) return 'Faculty';
   const n = Number(year);
   if (!n) return '';
   const suffix = n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th';
@@ -55,14 +54,15 @@ export function courseName(code) {
 }
 
 // One line describing someone, e.g. "BIT-CPT · 3rd Year", "BSN · Faculty",
-// or "SLSU Student" for accounts that haven't filled these in yet.
+// or "SLSU Member" for accounts that haven't filled these in yet.
 export function academicLabel(profile) {
-  const isFaculty = profile?.role === 'faculty';
+  // Older faculty accounts have role "faculty"; new ones pick "Faculty" as year.
+  const isFaculty = profile?.role === 'faculty' || isFacultyYear(profile?.yearLevel);
   const code = normalizeCourse(profile?.course);
   const course = code && code !== 'Other' ? code : '';
   const second = isFaculty ? 'Faculty' : yearLabel(profile?.yearLevel);
   const parts = [course, second].filter(Boolean);
-  if (!course) return isFaculty ? 'SLSU Faculty' : parts.length ? `SLSU · ${parts.join(' · ')}` : 'SLSU Student';
+  if (!course) return isFaculty ? 'SLSU Faculty' : parts.length ? `SLSU · ${parts.join(' · ')}` : 'SLSU Member';
   return parts.join(' · ');
 }
 
@@ -71,7 +71,7 @@ export const MEETUP_SPOTS = ['Library', 'Main Gate', 'Admin Office', 'Dormitory'
 
 // Posting rules: anyone may post "Looking For" (a request; nobody receives
 // anything from it). Selling, bartering and donating hand items to other
-// students, so they need a verified student ID (admins are exempt).
+// students, so they need a verified SLSU ID (admins are exempt).
 export const OPEN_POST_TYPES = ['buy'];
 
 export function isVerifiedPoster(profile) {

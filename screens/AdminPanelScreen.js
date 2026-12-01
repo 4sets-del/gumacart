@@ -56,7 +56,6 @@ export default function AdminPanelScreen({ navigation, route }) {
   const [listingSubTab, setListingSubTab] = useState("pending");
   const [reportSubTab, setReportSubTab] = useState("open");
   const [verifications, setVerifications] = useState([]);
-  const [facultyRequests, setFacultyRequests] = useState([]);
   // Only pending listings are loaded here; approved ones come from the shared
   // active-listings listener the rest of the app already keeps in memory.
   const [listings, setListings]         = useState([]);
@@ -110,7 +109,7 @@ export default function AdminPanelScreen({ navigation, route }) {
 
   // Everything needed for the tab badges; the full user list waits for its tab.
   const loadAll = async () => Promise.all([
-    loadTotals(), loadVerifications(), loadFacultyRequests(), loadListings(), loadReports(), loadAppeals(),
+    loadTotals(), loadVerifications(), loadListings(), loadReports(), loadAppeals(),
     usersLoaded ? loadUsers() : null,
   ]);
 
@@ -121,12 +120,6 @@ export default function AdminPanelScreen({ navigation, route }) {
     } catch (e) {}
   };
 
-  const loadFacultyRequests = async () => {
-    try {
-      const snap = await getDocs(query(collection(db, "users"), where("facultyRequest", "==", "pending")));
-      setFacultyRequests(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-    } catch (e) {}
-  };
 
   const loadListings = async () => {
     try {
@@ -394,7 +387,7 @@ export default function AdminPanelScreen({ navigation, route }) {
   const onRefresh = async () => { setRefreshing(true); setInsightsKey((k) => k + 1); await loadAll(); setRefreshing(false); };
 
   const approveVerification = async (userId) => {
-    Alert.alert("Approve", "Approve this student verification?", [
+    Alert.alert("Approve", "Approve this ID verification?", [
       { text: "Cancel", style: "cancel" },
       { text: "Approve", onPress: async () => {
         try {
@@ -410,39 +403,6 @@ export default function AdminPanelScreen({ navigation, route }) {
     ]);
   };
 
-  const approveFaculty = (userId, userName) => {
-    Alert.alert("Approve Faculty", `Grant faculty status to ${userName}?`, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Approve", onPress: async () => {
-        try {
-          await updateDoc(doc(db, "users", userId), {
-            role: "faculty",
-            facultyRequest: "approved",
-            "facultyReview.reviewedAt": serverTimestamp(),
-            "facultyReview.reviewedBy": auth.currentUser.uid,
-          });
-          await loadFacultyRequests();
-          await loadUsers();
-        } catch (e) { Alert.alert("Error", "Failed to approve faculty request."); }
-      }},
-    ]);
-  };
-
-  const rejectFaculty = (userId, userName) => {
-    Alert.alert("Reject Faculty", `Decline the faculty request from ${userName}? They stay a student.`, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Reject", style: "destructive", onPress: async () => {
-        try {
-          await updateDoc(doc(db, "users", userId), {
-            facultyRequest: "rejected",
-            "facultyReview.reviewedAt": serverTimestamp(),
-            "facultyReview.reviewedBy": auth.currentUser.uid,
-          });
-          await loadFacultyRequests();
-        } catch (e) { Alert.alert("Error", "Failed to reject faculty request."); }
-      }},
-    ]);
-  };
 
   const REJECT_REASONS = [
     "ID photo is blurry or unreadable",
@@ -578,8 +538,7 @@ export default function AdminPanelScreen({ navigation, route }) {
   useEffect(() => { checkAdminAndLoad(); }, []);
 
   const pendingCount = verifications.filter((v) => v.verificationStatus === "pending").length;
-  const facultyPendingCount = facultyRequests.length;
-  const verifyBadgeCount = pendingCount + facultyPendingCount;
+  const verifyBadgeCount = pendingCount;
   const pendingListingsCount = listings.filter((l) => l.status === "pending").length;
   const pendingAppealsCount = appeals.filter((a) => a.status === "pending").length;
   const pendingVerifications = verifications.filter((v) => v.verificationStatus === "pending");
@@ -676,11 +635,6 @@ export default function AdminPanelScreen({ navigation, route }) {
                   ⏳ Pending {pendingVerifications.length > 0 ? `(${pendingVerifications.length})` : ""}
                 </Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.subTab, verifySubTab === "faculty" && styles.subTabActive]} activeOpacity={0.7} onPress={() => setVerifySubTab("faculty")}>
-                <Text style={[styles.subTabText, verifySubTab === "faculty" && styles.subTabTextActive]}>
-                  Faculty {facultyRequests.length > 0 ? `(${facultyRequests.length})` : ""}
-                </Text>
-              </TouchableOpacity>
               <TouchableOpacity style={[styles.subTab, verifySubTab === "completed" && styles.subTabActive]} activeOpacity={0.7} onPress={() => setVerifySubTab("completed")}>
                 <Text style={[styles.subTabText, verifySubTab === "completed" && styles.subTabTextActive]}>
                   ✓ Done {completedVerifications.length > 0 ? `(${completedVerifications.length})` : ""}
@@ -688,45 +642,7 @@ export default function AdminPanelScreen({ navigation, route }) {
               </TouchableOpacity>
             </View>
 
-            {verifySubTab === "faculty" ? (
-              facultyRequests.length === 0 ? (
-                <EmptyState icon="school-outline" text="No pending faculty requests" />
-              ) : (
-                facultyRequests.map((user) => (
-                  <View key={user.id} style={styles.card}>
-                    <View style={styles.cardHeader}>
-                      {user.photoURL ? (
-                        <Image source={{ uri: user.photoURL }} style={styles.cardAvatarImg} />
-                      ) : (
-                        <View style={styles.cardAvatar}>
-                          <Text style={styles.cardAvatarText}>{user.name?.[0]?.toUpperCase()}</Text>
-                        </View>
-                      )}
-                      <View style={styles.cardInfo}>
-                        <Text style={styles.cardName}>{user.name}</Text>
-                        <Text style={styles.cardSub}>{user.email}</Text>
-                        {user.verificationStatus === "verified" && (
-                          <Text style={[styles.cardSub, { color: COLORS.primary, fontWeight: "700", marginTop: 2 }]}>✓ Verified student</Text>
-                        )}
-                      </View>
-                      <View style={[styles.typePill, { backgroundColor: "#C79A2E" }]}>
-                        <Text style={styles.typePillText}>FACULTY</Text>
-                      </View>
-                    </View>
-                    <View style={styles.cardActions}>
-                      <TouchableOpacity style={styles.rejectBtn} activeOpacity={0.8} onPress={() => rejectFaculty(user.id, user.name)}>
-                        <Ionicons name="close" size={15} color={RED} />
-                        <Text style={styles.rejectBtnText}>Reject</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity style={styles.approveBtn} activeOpacity={0.85} onPress={() => approveFaculty(user.id, user.name)}>
-                        <Ionicons name="checkmark" size={15} color="#fff" />
-                        <Text style={styles.approveBtnText}>Approve</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                ))
-              )
-            ) : displayedVerifications.length === 0 ? (
+            {displayedVerifications.length === 0 ? (
               <EmptyState
                 icon={verifySubTab === "pending" ? "hourglass-outline" : "checkmark-done-outline"}
                 text={verifySubTab === "pending" ? "No pending verifications" : "No completed verifications yet"}
@@ -747,10 +663,10 @@ export default function AdminPanelScreen({ navigation, route }) {
                   {user.verification && (
                     <View style={styles.verifyDetails}>
                       <DetailRow label="School Email" value={user.verification.schoolEmail} />
-                      <DetailRow label="Student ID" value={user.verification.studentId} />
+                      <DetailRow label="SLSU ID" value={user.verification.studentId} />
                       {user.verification.idPhotoUrl && (
                         <View style={{ marginTop: 8 }}>
-                          <Text style={styles.detailLabel}>Student ID Photo</Text>
+                          <Text style={styles.detailLabel}>SLSU ID Photo</Text>
                           <TouchableOpacity activeOpacity={0.9} onPress={() => setViewerImage(user.verification.idPhotoUrl)}>
                             <Image source={{ uri: user.verification.idPhotoUrl }} style={styles.idPhoto} resizeMode="cover" />
                             <View style={styles.expandHint}>

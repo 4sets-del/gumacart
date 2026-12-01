@@ -6,7 +6,7 @@ const expoConfig = require("eslint-config-expo/flat");
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ["dist/*", "functions/*"],
+    ignores: ["dist/*", "functions/*", "web-build/*"],
   },
   {
     // Node.js scripts (e.g. npm run privacy)

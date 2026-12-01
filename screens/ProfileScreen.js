@@ -156,26 +156,6 @@ export default function ProfileScreen({ navigation }) {
     setProfilePhoto(null);
   };
 
-  async function cancelFacultyRequest() {
-    Alert.alert("Cancel request?", "This will withdraw your faculty verification request.", [
-      { text: "Keep it", style: "cancel" },
-      {
-        text: "Cancel request",
-        style: "destructive",
-        onPress: async () => {
-          await updateDoc(doc(db, "users", user.uid), { facultyRequest: "none" });
-          setUserData((prev) => ({ ...prev, facultyRequest: "none" }));
-        },
-      },
-    ]);
-  }
-
-  async function requestFacultyStatus() {
-    await updateDoc(doc(db, "users", user.uid), { facultyRequest: "pending" });
-    setUserData((prev) => ({ ...prev, facultyRequest: "pending" }));
-    Alert.alert("Requested", "Your faculty status request was sent for review.");
-  }
-
   const avgRating = reviews.length > 0
     ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
     : userData?.avgRating || 0;
@@ -240,36 +220,18 @@ export default function ProfileScreen({ navigation }) {
                 {isVerified && (
                   <View style={styles.verifiedBadge}>
                     <Ionicons name="checkmark-circle" size={13} color={COLORS.primary} />
-                    <Text style={styles.verifiedText}>{userData?.role === "faculty" ? "Verified SLSU Faculty" : "Verified SLSU Student"}</Text>
-                  </View>
-                )}
-                {userData?.role === "faculty" && !(isVerified) && (
-                  <View style={[styles.verifiedBadge, { backgroundColor: COLORS.accentLight }]}>
-                    <Ionicons name="briefcase" size={12} color={COLORS.warning} />
-                    <Text style={[styles.verifiedText, { color: COLORS.warning }]}>Faculty</Text>
+                    <Text style={styles.verifiedText}>Verified SLSU Member</Text>
                   </View>
                 )}
               </View>
             </View>
           </View>
 
-          {userData?.role !== "faculty" && userData?.facultyRequest === "pending" && (
-            <TouchableOpacity style={[styles.notice, { backgroundColor: COLORS.warningLight }]} activeOpacity={0.8} onPress={cancelFacultyRequest}>
-              <Ionicons name="time-outline" size={15} color={COLORS.warning} />
-              <Text style={[styles.noticeText, { color: COLORS.warning }]}>Faculty verification pending · Tap to cancel</Text>
-            </TouchableOpacity>
-          )}
-          {userData?.role !== "faculty" && userData?.facultyRequest === "rejected" && (
-            <TouchableOpacity style={[styles.notice, { backgroundColor: COLORS.errorLight }]} activeOpacity={0.8} onPress={requestFacultyStatus}>
-              <Ionicons name="close-circle-outline" size={15} color={COLORS.error} />
-              <Text style={[styles.noticeText, { color: COLORS.error }]}>Faculty request declined · Request again</Text>
-            </TouchableOpacity>
-          )}
           {userData && !isVerified && !isAdmin && (
             <TouchableOpacity style={[styles.notice, { backgroundColor: COLORS.primaryPale }]} activeOpacity={0.8} onPress={() => navigation.navigate("Verification")}>
               <Ionicons name="shield-checkmark-outline" size={15} color={COLORS.primary} />
               <Text style={[styles.noticeText, { color: COLORS.primary }]}>
-                {userData?.verificationStatus === "pending" ? "Student ID verification pending review" : "Verify your student ID to start selling"}
+                {userData?.verificationStatus === "pending" ? "SLSU ID verification pending review" : "Verify your SLSU ID to start selling"}
               </Text>
             </TouchableOpacity>
           )}

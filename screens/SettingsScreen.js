@@ -10,7 +10,7 @@ import {
   updateProfile, updatePassword, EmailAuthProvider,
   reauthenticateWithCredential, deleteUser,
 } from "firebase/auth";
-import { doc, updateDoc, getDoc } from "firebase/firestore";
+import { doc, updateDoc, getDoc, deleteField } from "firebase/firestore";
 import { auth, db } from "../firebaseConfig";
 import { signOutUser } from "../utils/auth";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -27,7 +27,7 @@ import { useBlocked, unblockUser } from "../utils/blocking";
 import ScreenHeader from "../components/ScreenHeader";
 import { RADIUS, SHADOWS, FONTS, GRADIENTS, colorForName } from "../constants/theme";
 import { useTheme } from '../context/ThemeContext';
-import { normalizeCourse, isValidAge, MIN_AGE, MAX_AGE } from '../constants/school';
+import { normalizeCourse } from '../constants/school';
 
 
 export default function SettingsScreen({ navigation }) {
@@ -37,8 +37,6 @@ export default function SettingsScreen({ navigation }) {
 
   const [showEditModal, setShowEditModal] = useState(false);
   const [name, setName] = useState(user?.displayName || "");
-  const [address, setAddress] = useState("");
-  const [age, setAge] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
 
   const [showPasswordModal, setShowPasswordModal] = useState(false);
@@ -63,7 +61,6 @@ export default function SettingsScreen({ navigation }) {
   const [verificationStatus, setVerificationStatus] = useState(null);
   const [course, setCourse] = useState(null);
   const [yearLevel, setYearLevel] = useState(null);
-  const [isFaculty, setIsFaculty] = useState(false);
   const insets = useSafeAreaInsets();
   const appVersion = Constants.expoConfig?.version || "1.0.0";
 
@@ -89,11 +86,9 @@ export default function SettingsScreen({ navigation }) {
       const userDoc = await getDoc(doc(db, "users", user.uid));
       const data = userDoc.data();
       setName(data?.name || user?.displayName || "");
-      setAddress(data?.address || "");
-      setAge(data?.age ? String(data.age) : "");
       setCourse(normalizeCourse(data?.course));
-      setYearLevel(data?.yearLevel || null);
-      setIsFaculty(data?.role === "faculty");
+      // Older faculty accounts (role "faculty") show as year level "Faculty".
+      setYearLevel(data?.yearLevel || (data?.role === "faculty" ? "faculty" : null));
       setPhotoURL(data?.photoURL || user?.photoURL || null);
       setNotifMessages(data?.notifPrefs?.messages !== false);
       setNotifReviews(data?.notifPrefs?.reviews !== false);
@@ -144,14 +139,18 @@ export default function SettingsScreen({ navigation }) {
 
   const handleSaveProfile = async () => {
     if (!name.trim()) { Alert.alert("Required", "Please enter your name."); return; }
-    if (age && !isValidAge(age)) { Alert.alert("Invalid age", `Please enter an age from ${MIN_AGE} to ${MAX_AGE}.`); return; }
+    if (!course) { Alert.alert("Course", "Please choose your course."); return; }
+    if (!yearLevel) { Alert.alert("Year level", "Please choose your year level (or Faculty)."); return; }
     setSavingProfile(true);
     try {
       await updateProfile(user, { displayName: name.trim() });
       await updateDoc(doc(db, "users", user.uid), {
-        name: name.trim(), address: address.trim(), age: age ? Number(age) : null,
-        course: course || null,
-        yearLevel: isFaculty ? null : yearLevel || null,
+        name: name.trim(),
+        course,
+        yearLevel,
+        // Age and address are no longer collected; remove any saved before.
+        age: deleteField(),
+        address: deleteField(),
       });
       Alert.alert("Updated", "Your profile has been saved.");
       setShowEditModal(false);
@@ -235,12 +234,12 @@ export default function SettingsScreen({ navigation }) {
       <ScrollView showsVerticalScrollIndicator={false}>
         <Text style={styles.sectionLabel}>Account</Text>
         <View style={styles.card}>
-          <SettingRow icon="person" iconColor="#2563EB" label="Edit Profile" sub="Name, course, year, current address" onPress={openEditModal} />
+          <SettingRow icon="person" iconColor="#2563EB" label="Edit Profile" sub="Name, photo, course and year" onPress={openEditModal} />
           {verificationStatus !== "verified" && (
             <SettingRow
               icon="school"
               iconColor="#16A34A"
-              label="Verify Student ID"
+              label="Verify SLSU ID"
               sub={verificationStatus === "pending" ? "Pending review" : "Get verified to start posting"}
               onPress={() => navigation.navigate("Verification")}
             />
@@ -368,8 +367,6 @@ export default function SettingsScreen({ navigation }) {
 
         <SheetSection title="Personal info" />
         <FormField label="Name" icon="person-outline" value={name} onChangeText={setName} placeholder="Your full name" maxLength={40} />
-        <FormField label="Current Address" icon="location-outline" value={address} onChangeText={setAddress} placeholder="Barangay | Municipality" />
-        <FormField label="Age" icon="calendar-outline" value={age} onChangeText={setAge} placeholder="Age" keyboardType="numeric" maxLength={3} />
 
         <SheetSection title="School" />
         <AcademicFields
@@ -377,7 +374,6 @@ export default function SettingsScreen({ navigation }) {
           onCourse={setCourse}
           yearLevel={yearLevel}
           onYearLevel={setYearLevel}
-          showYear={!isFaculty}
           labelStyle={styles.inputLabel}
         />
       </Sheet>

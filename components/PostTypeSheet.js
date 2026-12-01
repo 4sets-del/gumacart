@@ -23,7 +23,7 @@ export function postTypeMeta(COLORS, id) {
 // Opened by the "+" Post tab (and "Change" on Create Listing): pick what kind
 // of listing to create. `selected` highlights the current choice.
 // `profile` is the signed-in user's profile: types that need a verified
-// student ID are greyed out and can't be tapped until they're verified.
+// SLSU ID are greyed out and can't be tapped until they're verified.
 export default function PostTypeSheet({ visible, onClose, onPick, selected, profile, onVerify, title = 'What do you want to post?' }) {
   const { COLORS, styles } = useTheme(createStyles);
   const types = POST_TYPES(COLORS);
@@ -55,7 +55,7 @@ export default function PostTypeSheet({ visible, onClose, onPick, selected, prof
               disabled={locked}
               accessibilityRole="button"
               accessibilityState={{ disabled: locked }}
-              accessibilityLabel={locked ? `${t.label}: needs a verified student ID` : `${t.label}: ${t.sub}`}
+              accessibilityLabel={locked ? `${t.label}: needs a verified SLSU ID` : `${t.label}: ${t.sub}`}
             >
               <View style={[styles.iconCircle, { backgroundColor: locked ? COLORS.borderStrong : t.color }]}>
                 <Ionicons name={t.icon} size={22} color="#fff" />
@@ -66,7 +66,7 @@ export default function PostTypeSheet({ visible, onClose, onPick, selected, prof
                 <Ionicons name="checkmark-circle" size={20} color={t.color} style={styles.check} />
               ) : null}
               <Text style={[styles.label, { color: locked ? COLORS.textMuted : t.color }]}>{t.label}</Text>
-              <Text style={styles.sub}>{locked ? 'Needs a verified student ID' : t.sub}</Text>
+              <Text style={styles.sub}>{locked ? 'Needs a verified SLSU ID' : t.sub}</Text>
             </TouchableOpacity>
           );
         })}
@@ -76,8 +76,8 @@ export default function PostTypeSheet({ visible, onClose, onPick, selected, prof
           <Ionicons name={pending ? 'hourglass' : 'shield-checkmark'} size={18} color={pending ? COLORS.warning : COLORS.primary} />
           <Text style={styles.verifyText}>
             {pending
-              ? 'Your student ID is being reviewed. Selling, bartering and donating unlock once it\'s approved.'
-              : 'Verify your student ID once to sell, barter or donate.'}
+              ? 'Your SLSU ID is being reviewed. Selling, bartering and donating unlock once it\'s approved.'
+              : 'Verify your SLSU ID once to sell, barter or donate.'}
           </Text>
           {!pending ? <Text style={styles.verifyLink}>Verify</Text> : null}
         </TouchableOpacity>

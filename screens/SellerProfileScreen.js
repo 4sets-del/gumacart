@@ -341,7 +341,7 @@ export default function SellerProfileScreen({ route, navigation }) {
               <Ionicons name="arrow-back" size={22} color="#fff" />
             </TouchableOpacity>
             {/* Everyone has this page (buyers too), so it's titled by who they are. */}
-            <Text style={styles.heroTitle}>{seller?.role === "faculty" ? "Faculty Profile" : seller?.role === "admin" ? "Profile" : "Student Profile"}</Text>
+            <Text style={styles.heroTitle}>Profile</Text>
             {!isOwnProfile ? (
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="More options" style={styles.heroBtn} activeOpacity={0.7} onPress={() => setMenuOpen(true)}>
                 <Ionicons name="ellipsis-vertical" size={19} color="#fff" />
@@ -380,13 +380,7 @@ export default function SellerProfileScreen({ route, navigation }) {
                 {seller?.verificationStatus === "verified" && (
                   <View style={styles.verifiedBadge}>
                     <Ionicons name="checkmark-circle" size={13} color={COLORS.primary} />
-                    <Text style={styles.verifiedText}>{seller?.role === "faculty" ? "Verified SLSU Faculty" : "Verified SLSU Student"}</Text>
-                  </View>
-                )}
-                {seller?.role === "faculty" && !(seller?.verificationStatus === "verified") && (
-                  <View style={[styles.verifiedBadge, { backgroundColor: COLORS.accentLight }]}>
-                    <Ionicons name="briefcase" size={12} color={COLORS.warning} />
-                    <Text style={[styles.verifiedText, { color: COLORS.warning }]}>Faculty</Text>
+                    <Text style={styles.verifiedText}>Verified SLSU Member</Text>
                   </View>
                 )}
               </View>

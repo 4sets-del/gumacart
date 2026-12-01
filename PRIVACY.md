@@ -6,8 +6,8 @@ SLSU-GumaCart ("GumaCart", "we") is a campus marketplace for students and facult
 
 ## 1. Information you give us
 
-- Account details: your name, SLSU email address (@slsu.edu.ph, required to sign up), address, age, and whether you signed up as a student or requested faculty status. Your password is handled by Firebase Authentication; we never see it.
-- Seller verification: your student ID number and a photo of your student ID, which admins use to confirm your identity before you can post listings.
+- Account details: your name, SLSU email address (@slsu.edu.ph, required to sign up), course and year level (or Faculty). Your password is handled by Firebase Authentication; we never see it.
+- Seller verification: your SLSU ID number and a photo of your SLSU ID (student or employee), which admins use to confirm your identity before you can post listings.
 - Profile photo, if you add one.
 - Listings: photos and videos, title, description, price, quantity, category, condition and meet-up location. We do not ask for or show phone numbers; buyers and sellers talk through the in-app chat.
 - Messages, including photos and videos you send in chat.
@@ -34,9 +34,8 @@ SLSU-GumaCart ("GumaCart", "we") is a campus marketplace for students and facult
 
 - Other signed-in users can see your name, profile photo, email address, verified/faculty badges, ratings and reviews, how quickly you usually reply, whether you’re active now, your course and year level, and your active listings, including the meet-up location on them.
 - Messages are shown to the people in that conversation.
-- Admins can see verification details (school email, student ID number, ID photo), reports, appeals, feedback and account status in order to moderate the app.
+- Admins can see verification details (school email, SLSU ID number, ID photo), reports, appeals, feedback and account status in order to moderate the app.
 - Chats are private between the two people. If someone reports a chat message, a copy of that message and up to 10 messages before and after it (from both people) is shared with admins so they can judge the context. The reported person is not told who reported them.
-- Your address and age are kept on your account and are not shown on your profile.
 
 ## 5. Service providers
 
@@ -48,7 +47,7 @@ SLSU-GumaCart ("GumaCart", "we") is a campus marketplace for students and facult
 ## 6. How long we keep it
 
 - We keep your information while your account exists.
-- When you delete your account (Settings → Delete account), we delete your login, profile, listings and their photos, profile photo, student ID photo, reviews you wrote (and their photos) or received, saved items, saved searches and notifications.
+- When you delete your account (Settings → Delete account), we delete your login, profile, listings and their photos, profile photo, SLSU ID photo, reviews you wrote (and their photos) or received, saved items, saved searches and notifications.
 - Conversations are kept so the other person still has their chat history; your messages in them remain.
 - If an admin removes your account, the same deletion happens.
 

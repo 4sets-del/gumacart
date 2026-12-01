@@ -2,7 +2,7 @@
 
 The campus marketplace for **Southern Luzon State University – Gumaca**. Students and faculty buy, sell, barter and donate items with each other, chat, and meet up on campus.
 
-Only `@slsu.edu.ph` accounts can use the app (admins included), and sellers verify their student ID before posting.
+Only `@slsu.edu.ph` accounts can use the app (admins included), and sellers verify their SLSU ID before posting.
 
 > **Full documentation** (technologies, every feature, backend, how it was built): [`docs/DOCUMENTATION.md`](docs/DOCUMENTATION.md)
 
@@ -12,7 +12,7 @@ Only `@slsu.edu.ph` accounts can use the app (admins included), and sellers veri
 - **Browse:** Home (from your course, latest), categories, search with sort and filters, "Notify me" search alerts, saved items ❤️ with price-drop alerts, similar items.
 - **Chat:** product cards, photos and videos (any number at once), voice messages, quick replies, reactions, replies, read receipts, typing and "Active now", mark an item sold right from the chat.
 - **Selling:** reserve an item for one buyer, mark sold (or "sold one" for stock), ratings from buyers who bought from you, "Usually replies within…", stats (views, saves, interested), drafts, share as image.
-- **Safety:** SLSU-only accounts, student ID verification to sell / barter / donate, report listings, users and chat messages, block users, bans with appeals, admin panel with insights and feedback.
+- **Safety:** SLSU-only accounts, SLSU ID verification to sell / barter / donate, report listings, users and chat messages, block users, bans with appeals, admin panel with insights and feedback.
 - **App:** push notifications with per-type settings, light and dark mode, an interactive tour (Settings → App Tour), offline cache.
 
 ## Tech stack
@@ -122,7 +122,7 @@ npx firebase-tools deploy --only functions,firestore:rules,firestore:indexes,sto
 
 ## Admin
 
-Admins have `role: "admin"` on their `users/{uid}` document; set it in the Firebase console. Admins review student IDs, faculty requests, new listings, reports and appeals in **Profile → Admin Panel**.
+Admins have `role: "admin"` on their `users/{uid}` document; set it in the Firebase console. Admins review SLSU IDs, new listings, reports and appeals in **Profile → Admin Panel**.
 
 ## Conventions
 

@@ -31,7 +31,7 @@ const TERMS = [
   },
   {
     title: "6. Verification",
-    content: `SLSU-GumaCart offers a student verification system that requires submission of a valid SLSU Student ID. Verified accounts display an ✅ SLSU Verified badge.\n\nVerification:\n• Helps build trust between buyers and sellers\n• Does NOT guarantee the quality or legitimacy of listings\n• May be revoked if fraudulent documents are submitted\n\nSubmitting fake or altered IDs for verification is a violation that may be escalated to SLSU administration.`,
+    content: `SLSU-GumaCart offers an ID verification system that requires submission of a valid SLSU ID (student or employee). Verified accounts display an ✅ SLSU Verified badge.\n\nVerification:\n• Helps build trust between buyers and sellers\n• Does NOT guarantee the quality or legitimacy of listings\n• May be revoked if fraudulent documents are submitted\n\nSubmitting fake or altered IDs for verification is a violation that may be escalated to SLSU administration.`,
   },
   {
     title: "7. Ratings and Reviews",

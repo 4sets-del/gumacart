@@ -12,33 +12,28 @@ import { auth, db } from '../firebaseConfig';
 import { RADIUS, FONTS } from '../constants/theme';
 import { useTheme } from '../context/ThemeContext';
 import GradientButton from '../components/GradientButton';
-import { SCHOOL_DOMAIN, isSchoolEmail, isValidAge, MIN_AGE, MAX_AGE } from '../constants/school';
+import { SCHOOL_DOMAIN, isSchoolEmail } from '../constants/school';
 import AcademicFields from '../components/AcademicFields';
 
 export default function SignupScreen({ navigation }) {
   const { COLORS, styles } = useTheme(createStyles);
   const insets = useSafeAreaInsets();
   const [name, setName] = useState('');
-  const [address, setAddress] = useState('');
-  const [age, setAge] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [role, setRole] = useState('student'); // 'student' | 'faculty'
   const [course, setCourse] = useState(null);
   const [yearLevel, setYearLevel] = useState(null);
 
   // Shown in red once they've typed a full email that isn't an SLSU one.
   const emailWrong = email.includes('@') && !isSchoolEmail(email);
 
-  const addressRef = useRef(null);
-  const ageRef = useRef(null);
   const emailRef = useRef(null);
   const passwordRef = useRef(null);
 
   const handleSignup = async () => {
-    if (!name.trim() || !address.trim() || !age || !email || !password) {
+    if (!name.trim() || !email || !password) {
       Alert.alert('Missing fields', 'Please fill in all fields.');
       return;
     }
@@ -46,12 +41,8 @@ export default function SignupScreen({ navigation }) {
       Alert.alert('Course', 'Please choose your course.');
       return;
     }
-    if (role === 'student' && !yearLevel) {
-      Alert.alert('Year level', 'Please choose your year level.');
-      return;
-    }
-    if (!isValidAge(age)) {
-      Alert.alert('Invalid age', `Please enter an age from ${MIN_AGE} to ${MAX_AGE}.`);
+    if (!yearLevel) {
+      Alert.alert('Year level', 'Please choose your year level (or Faculty).');
       return;
     }
     if (!isSchoolEmail(email)) {
@@ -63,35 +54,24 @@ export default function SignupScreen({ navigation }) {
       return;
     }
 
-    if (role === 'faculty') {
-      Alert.alert(
-        'Requesting Faculty status?',
-        'Your account will be created as a student and your faculty status will be reviewed by an admin before it\'s granted.',
-        [
-          { text: 'Go back', style: 'cancel' },
-          { text: 'Continue', onPress: () => createAccount(true) },
-        ]
-      );
-      return;
-    }
-
-    createAccount(false);
+    createAccount();
   };
 
-  const createAccount = async (isFacultyRequest) => {
+  // Everyone is the same kind of account (students and faculty alike);
+  // faculty pick "Faculty" as their year level.
+  const createAccount = async () => {
     setLoading(true);
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
       const user = userCredential.user;
       await updateProfile(user, { displayName: name.trim() });
       await setDoc(doc(db, 'users', user.uid), {
-        uid: user.uid, name: name.trim(), address: address.trim(),
-        age: Number(age), email: email.trim().toLowerCase(),
+        uid: user.uid, name: name.trim(), email: email.trim().toLowerCase(),
         createdAt: serverTimestamp(),
         role: 'student',
-        facultyRequest: isFacultyRequest ? 'pending' : 'none',
+        facultyRequest: 'none',
         course,
-        yearLevel: isFacultyRequest ? null : yearLevel,
+        yearLevel,
       });
       await sendEmailVerification(user);
       // No popup needed — the EmailVerification screen already explains this
@@ -124,47 +104,11 @@ export default function SignupScreen({ navigation }) {
 
           <View style={styles.form}>
 
-            <Text style={styles.fieldLabel}>I am a</Text>
-            <View style={styles.roleToggle}>
-              <TouchableOpacity
-                style={[styles.roleOption, role === 'student' && styles.roleOptionActive]}
-                onPress={() => setRole('student')}
-                activeOpacity={0.8}
-              >
-                <Ionicons
-                  name="school-outline"
-                  size={18}
-                  color={role === 'student' ? '#fff' : COLORS.textSecondary}
-                  style={{ marginRight: 6 }}
-                />
-                <Text style={[styles.roleText, role === 'student' && styles.roleTextActive]}>
-                  Student
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.roleOption, role === 'faculty' && styles.roleOptionActive]}
-                onPress={() => setRole('faculty')}
-                activeOpacity={0.8}
-              >
-                <Ionicons
-                  name="briefcase-outline"
-                  size={18}
-                  color={role === 'faculty' ? '#fff' : COLORS.textSecondary}
-                  style={{ marginRight: 6 }}
-                />
-                <Text style={[styles.roleText, role === 'faculty' && styles.roleTextActive]}>
-                  Faculty
-                </Text>
-              </TouchableOpacity>
-            </View>
-
             <AcademicFields
               course={course}
               onCourse={setCourse}
               yearLevel={yearLevel}
               onYearLevel={setYearLevel}
-              showYear={role === 'student'}
               labelStyle={styles.fieldLabel}
             />
 
@@ -178,38 +122,6 @@ export default function SignupScreen({ navigation }) {
                 value={name}
                 onChangeText={setName}
                 maxLength={40}
-                returnKeyType="next"
-                onSubmitEditing={() => addressRef.current?.focus()}
-              />
-            </View>
-
-            <Text style={styles.fieldLabel}>Current Address</Text>
-            <View style={styles.inputBox}>
-              <Ionicons name="location-outline" size={20} color={COLORS.textMuted} style={styles.inputIcon} />
-              <TextInput
-                ref={addressRef}
-                style={styles.input}
-                placeholder="Barangay | Municipality"
-                placeholderTextColor={COLORS.textMuted}
-                value={address}
-                onChangeText={setAddress}
-                returnKeyType="next"
-                onSubmitEditing={() => ageRef.current?.focus()}
-              />
-            </View>
-
-            <Text style={styles.fieldLabel}>Age</Text>
-            <View style={styles.inputBox}>
-              <Ionicons name="calendar-outline" size={20} color={COLORS.textMuted} style={styles.inputIcon} />
-              <TextInput
-                ref={ageRef}
-                style={styles.input}
-                placeholder="Enter your age"
-                placeholderTextColor={COLORS.textMuted}
-                value={age}
-                onChangeText={setAge}
-                keyboardType="numeric"
-                maxLength={3}
                 returnKeyType="next"
                 onSubmitEditing={() => emailRef.current?.focus()}
               />
@@ -296,11 +208,6 @@ const createStyles = (COLORS) => StyleSheet.create({
   tagline: { fontSize: 14.5, color: COLORS.textSecondary, marginTop: 6 },
   form: { flex: 1 },
   fieldLabel: { fontSize: 13.5, fontWeight: '600', color: COLORS.textPrimary, marginBottom: 8, marginTop: 16 },
-  roleToggle: { flexDirection: 'row', backgroundColor: COLORS.surfaceAlt, borderRadius: RADIUS.full, padding: 4, gap: 4 },
-  roleOption: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 10, borderRadius: RADIUS.full },
-  roleOptionActive: { backgroundColor: COLORS.primary },
-  roleText: { color: COLORS.textSecondary, fontWeight: '700', fontSize: 14 },
-  roleTextActive: { color: '#fff' },
   inputBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.surfaceAlt, borderRadius: RADIUS.md, paddingHorizontal: 14, height: 52 },
   inputIcon: { marginRight: 10 },
   helpRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 8 },

@@ -114,7 +114,7 @@ export default function CreateListingScreen({ navigation, route }) {
 
   const { userProfile } = useAuth();
 
-  // Selling, bartering and donating need a verified student ID ("Looking
+  // Selling, bartering and donating need a verified SLSU ID ("Looking
   // For" doesn't). The pickers grey out locked types, so this only shows if
   // the form was opened with one anyway (e.g. editing an older listing).
   const allowedType = canPostType(userProfile, listingType);
@@ -124,7 +124,7 @@ export default function CreateListingScreen({ navigation, route }) {
     verifyPrompted.current = true;
     Alert.alert(
       "Verification Required",
-      "Verify your student ID to sell, barter or donate. You can still post a \"Looking For\" request.",
+      "Verify your SLSU ID to sell, barter or donate. You can still post a \"Looking For\" request.",
       [
         { text: "Verify Now", onPress: () => navigation.replace("Verification") },
         { text: "Post a request", onPress: () => setListingType("buy") },
@@ -199,7 +199,7 @@ export default function CreateListingScreen({ navigation, route }) {
     const userDoc = await getDoc(doc(db, "users", auth.currentUser.uid));
     const userData = userDoc.data();
     if (!canPostType(userData, listingType)) {
-      Alert.alert("Not Verified", "Verify your student ID to sell, barter or donate. You can still post a \"Looking For\" request.", [
+      Alert.alert("Not Verified", "Verify your SLSU ID to sell, barter or donate. You can still post a \"Looking For\" request.", [
         { text: "Verify Now", onPress: () => navigation.navigate("Verification") },
         { text: "Cancel", style: "cancel" },
       ]);

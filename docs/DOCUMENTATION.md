@@ -16,7 +16,7 @@ This document explains **what the app does, what each feature is for, how it wor
 4. [Project structure](#4-project-structure)
 5. [Features](#5-features)
    - 5.1 [Accounts and access (SLSU-only)](#51-accounts-and-access-slsu-only)
-   - 5.2 [Student ID verification and faculty status](#52-student-id-verification-and-faculty-status)
+   - 5.2 [SLSU ID verification](#52-slsu-id-verification)
    - 5.3 [Listings](#53-listings)
    - 5.4 [Browsing: Home, Categories, Search](#54-browsing-home-categories-search)
    - 5.5 [Saved items, search alerts and price drops](#55-saved-items-search-alerts-and-price-drops)
@@ -47,7 +47,7 @@ This document explains **what the app does, what each feature is for, how it wor
 
 **The goal.** A marketplace that is:
 
-- **Campus-only** — only `@slsu.edu.ph` accounts can use it, and sellers verify their student ID.
+- **Campus-only** — only `@slsu.edu.ph` accounts can use it, and sellers verify their SLSU ID.
 - **Safe** — every new listing is reviewed by an admin; users can report listings, people and chat messages; repeat offenders can be suspended.
 - **Simple** — features are chosen for students and faculty, not copied from big marketplaces. Things that weren't used (offers, scheduled meet-ups, follows, a cart) were removed during development.
 - **Familiar** — it behaves like the apps students already use: Messenger-style chat and notifications, Shopee-style listing videos, Facebook-Marketplace-style listing cards.
@@ -177,7 +177,7 @@ Each feature below is described as **What it's for → How it works → How it's
 
 **How it works.**
 
-1. Sign Up asks for name, address, age (12–100), role (student/faculty), course and year level, email and password.
+1. Sign Up asks for course, year level (1st–4th, or **Faculty** for teachers and staff), name, email and password. Students and faculty are the same kind of account; age and address are not collected.
 2. The email must end exactly with **`@slsu.edu.ph`** (capitals and surrounding spaces are ignored). While typing, the hint under the field turns red for a wrong email and a green ✓ appears for a right one; tapping Sign Up with a wrong email shows "SLSU email required".
 3. Firebase sends a **verification link** to that inbox; the app stays on the "Verify your email" screen until it's clicked. This proves the person really owns that SLSU mailbox — typing an address isn't enough.
 4. Accounts that aren't SLSU (e.g. created before the rule) see only the **"SLSU email required"** screen with a logout button. Since 2026-10-29 this applies to **everyone, admins included**.
@@ -191,16 +191,16 @@ Each feature below is described as **What it's for → How it works → How it's
 - `scripts/delete-non-slsu.js` removes existing non-SLSU accounts (see §9).
 - Login is persisted on the phone with AsyncStorage, so users stay signed in.
 
-### 5.2 Student ID verification and faculty status
+### 5.2 SLSU ID verification
 
 **What it's for.** A second layer of trust for people who **hand items to others**. Anyone with an SLSU email can post a "Looking For" request, but selling, bartering and donating require a verified student ID.
 
 **How it works.**
 
-1. In **Verification**, the student enters their student ID number and uploads a photo of their ID (camera or gallery).
+1. In **Verification**, the user enters their SLSU ID number (student or employee) and uploads a photo of the ID (camera or gallery).
 2. An admin reviews it in the Admin Panel and approves or rejects it (with a reason).
-3. The student gets a notification ("✅ You're verified!" or "⚠️ Verification not approved"), and the For Sale / Barter / Donate options unlock in the post picker (locked types show a 🔒 and "Needs a verified student ID").
-4. Faculty choose "faculty" at sign-up; they're created as students with a **faculty request** that an admin approves or declines.
+3. They get a notification ("✅ You're verified!" or "⚠️ Verification not approved"), and the For Sale / Barter / Donate options unlock in the post picker (locked types show a 🔒 and "Needs a verified student ID").
+4. Faculty verify the same way with their employee ID; their profile shows "BIT-CPT · Faculty" and everyone verified gets the **Verified SLSU Member** badge.
 
 **How it's built.** `screens/VerificationScreen.js`, `components/PostTypeSheet.js`, `canPostType()` / `isVerifiedPoster()` in `constants/school.js` (admins are exempt from ID verification), admin actions in `screens/AdminPanelScreen.js`, notifications from `onUserDocUpdate` in `functions/index.js`. ID photos are stored under `verifications/`.
 
@@ -362,7 +362,7 @@ Letter avatars are pre-generated PNGs on Hosting (`hosting/avatars/<colour>/<let
 
 `screens/AdminPanelScreen.js` (admins have `role: "admin"` on their user document, set in the Firebase console; admins need an SLSU email too). Six tabs:
 
-- **Verify** — approve/reject student IDs and faculty requests.
+- **Verify** — approve/reject SLSU IDs.
 - **Listings** — approve or reject pending listings; browse approved ones (cards note videos: "🎥 2 videos (tap to watch)").
 - **Reports** — listings, users and chat messages (`components/MessageReportCard.js` shows the message with its context).
 - **Appeals** — accept or decline suspension appeals.
@@ -372,7 +372,7 @@ Letter avatars are pre-generated PNGs on Hosting (`hosting/avatars/<colour>/<let
 ### 5.13 Profiles, settings and the rest of the app
 
 - **Profiles** (`ProfileScreen`, `SellerProfileScreen`): photo, name, course and year ("BIT-CPT · 3rd Year"), badges (verified / faculty), rating breakdown, reviews, active and sold listings, reply time.
-- **Settings** (`SettingsScreen`): edit profile (name up to 40 chars, age 12–100, course, photo), notification switches, theme (**System / Light / Dark**), app tour, feedback, privacy policy, terms, about, logout, **delete account** (deletes everything — see `onAccountDeleted`).
+- **Settings** (`SettingsScreen`): edit profile (name up to 40 chars, course and year level, photo), notification switches, theme (**System / Light / Dark**), app tour, feedback, privacy policy, terms, about, logout, **delete account** (deletes everything — see `onAccountDeleted`).
 - **Dark mode** — every screen uses `useTheme()` colours (`constants/theme.js`, `context/ThemeContext.js`).
 - **App tour** — an interactive walkthrough of the Home screen (`components/CoachMark.js`), shown once and available in Settings.
 - **Offline** — a non-blocking "You're offline" banner; cached listings still show.
@@ -391,7 +391,7 @@ Letter avatars are pre-generated PNGs on Hosting (`hosting/avatars/<colour>/<let
 
 | Collection | What's in it |
 |---|---|
-| `users/{uid}` | Profile: name, email, photo, role (student / faculty / admin / banned), course, year, age, address, verification status, ban info, rating (`avgRating`, `totalReviews`), push tokens (`pushTokens`, `fcmFor`), notification settings |
+| `users/{uid}` | Profile: name, email, photo, role (student / admin / banned), course, year level (1–4 or "faculty"), verification status, ban info, rating (`avgRating`, `totalReviews`), push tokens (`pushTokens`, `fcmFor`), notification settings |
 | `users/{uid}/notifications` | In-app notification list (also stacks per chat via `collapseKey`) |
 | `users/{uid}/savedSearches` | Search alerts (keywords) |
 | `users/{uid}/blocked` | People this user blocked |
@@ -427,7 +427,7 @@ Indexes are in `firestore.indexes.json`, including collection-group indexes for 
 | `listings/<uid>/` | Listing photos and videos |
 | `chats/<conversationId>/` | Chat photos, videos, voice messages |
 | `reviews/<reviewer>/<review>/` | Review photos |
-| `verifications/<uid>/` | Student ID photos |
+| `verifications/<uid>/` | SLSU ID photos |
 | `reports/` | Report proof photos |
 
 Photos are compressed before upload. Deleted listings/reviews and removed photos are cleaned up by the server; deleting an account removes the user's folders.

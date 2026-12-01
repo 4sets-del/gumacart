@@ -16,9 +16,9 @@ import { useTheme } from '../context/ThemeContext';
 
 
 // No email step: every account already signed up with a verified SLSU email
-// (see constants/school.js), so only the student ID is checked here.
+// (see constants/school.js), so only the SLSU ID is checked here.
 const STEPS = [
-  { id: 1, title: "Student ID Number", icon: "card" },
+  { id: 1, title: "SLSU ID Number", icon: "card" },
   { id: 2, title: "ID Photo", icon: "camera" },
 ];
 
@@ -49,8 +49,8 @@ export default function VerificationScreen({ navigation }) {
   const user = auth.currentUser;
 
   const validateStudentId = () => {
-    if (!studentId.trim()) { Alert.alert("Required", "Please enter your Student ID number."); return false; }
-    if (studentId.trim().length < 6) { Alert.alert("Invalid ID", "Please enter a valid Student ID number."); return false; }
+    if (!studentId.trim()) { Alert.alert("Required", "Please enter your SLSU ID number."); return false; }
+    if (studentId.trim().length < 6) { Alert.alert("Invalid ID", "Please enter a valid SLSU ID number."); return false; }
     return true;
   };
 
@@ -69,7 +69,7 @@ export default function VerificationScreen({ navigation }) {
   };
 
   const showPhotoOptions = () => {
-    Alert.alert("Upload Student ID", "Choose an option", [
+    Alert.alert("Upload SLSU ID", "Choose an option", [
       { text: "Take Photo", icon: "camera", onPress: takeIdPhoto },
       { text: "Choose from Gallery", icon: "images", onPress: pickIdPhoto },
       { text: "Cancel", style: "cancel" },
@@ -82,7 +82,7 @@ export default function VerificationScreen({ navigation }) {
   };
 
   const handleSubmit = async () => {
-    if (!idPhoto) { Alert.alert("Required", "Please upload a photo of your Student ID."); return; }
+    if (!idPhoto) { Alert.alert("Required", "Please upload a photo of your SLSU ID."); return; }
     setLoading(true);
     try {
       const filename = `verifications/${user.uid}/student-id.jpg`;
@@ -190,16 +190,16 @@ export default function VerificationScreen({ navigation }) {
               <View style={styles.stepIconCircle}>
                 <Ionicons name="card" size={34} color={COLORS.primary} />
               </View>
-              <Text style={styles.stepTitle}>Student ID Number</Text>
-              <Text style={styles.stepDesc}>Enter your official SLSU Student ID number as shown on your ID card.</Text>
-              <Text style={styles.inputLabel}>Student ID Number</Text>
+              <Text style={styles.stepTitle}>SLSU ID Number</Text>
+              <Text style={styles.stepDesc}>Enter your official SLSU ID number (student or employee) as shown on your ID card.</Text>
+              <Text style={styles.inputLabel}>SLSU ID Number</Text>
               <View style={styles.inputWrapper}>
                 <Ionicons name="keypad-outline" size={19} color={COLORS.textMuted} style={{ marginRight: 10 }} />
                 <TextInput style={styles.input} placeholder="e.g. 2021-00001" placeholderTextColor={COLORS.textMuted} value={studentId} onChangeText={setStudentId} keyboardType="default" />
               </View>
               <View style={styles.infoBox}>
                 <Ionicons name="information-circle" size={17} color={COLORS.primary} style={{ marginRight: 8 }} />
-                <Text style={styles.infoText}>Your Student ID number can be found on your school ID card or COR.</Text>
+                <Text style={styles.infoText}>Your SLSU ID number can be found on your school ID card or COR.</Text>
               </View>
             </View>
           )}
@@ -210,8 +210,8 @@ export default function VerificationScreen({ navigation }) {
               <View style={styles.stepIconCircle}>
                 <Ionicons name="camera" size={34} color={COLORS.primary} />
               </View>
-              <Text style={styles.stepTitle}>Upload Student ID Photo</Text>
-              <Text style={styles.stepDesc}>Take a clear photo of your SLSU Student ID card. Make sure all details are visible.</Text>
+              <Text style={styles.stepTitle}>Upload SLSU ID Photo</Text>
+              <Text style={styles.stepDesc}>Take a clear photo of your SLSU ID card (student or employee). Make sure all details are visible.</Text>
 
               <TouchableOpacity style={styles.photoBox} activeOpacity={0.85} onPress={showPhotoOptions}>
                 {idPhoto ? (
@@ -225,7 +225,7 @@ export default function VerificationScreen({ navigation }) {
                 ) : (
                   <View style={styles.photoPlaceholder}>
                     <Ionicons name="card-outline" size={42} color={COLORS.primary} style={{ marginBottom: 10 }} />
-                    <Text style={styles.photoPlaceholderText}>Tap to upload your Student ID</Text>
+                    <Text style={styles.photoPlaceholderText}>Tap to upload your SLSU ID</Text>
                     <Text style={styles.photoPlaceholderSub}>Camera or Gallery</Text>
                   </View>
                 )}
@@ -279,7 +279,7 @@ export default function VerificationScreen({ navigation }) {
                 <View style={styles.summaryRow}>
                   <View style={styles.summaryLabelRow}>
                     <Ionicons name="card-outline" size={14} color={COLORS.textMuted} style={{ marginRight: 6 }} />
-                    <Text style={styles.summaryLabel}>Student ID</Text>
+                    <Text style={styles.summaryLabel}>SLSU ID</Text>
                   </View>
                   <Text style={styles.summaryValue}>{studentId}</Text>
                 </View>

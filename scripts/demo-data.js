@@ -31,23 +31,23 @@ const bucket = getStorage().bucket();
 const IMAGES = path.join(__dirname, 'demo/images');
 
 const USERS = [
-  { key: 'andrea', name: 'Andrea Villanueva', course: 'BSN', year: 2, age: 19, address: 'Brgy. San Diego | Gumaca' },
-  { key: 'mark', name: 'Mark Joseph Dela Cruz', course: 'BIT-CPT', year: 3, age: 21, address: 'Brgy. Peñafrancia | Gumaca' },
-  { key: 'kristine', name: 'Kristine Mae Ramos', course: 'BSBA-HRM', year: 4, age: 22, address: 'Brgy. Mabini | Lopez' },
-  { key: 'johnpaul', name: 'John Paul Mendoza', course: 'BSED-MATH', year: 1, age: 18, address: 'Brgy. Villa Bota | Gumaca' },
-  { key: 'patricia', name: 'Patricia Anne Santos', course: 'BSED-SS', year: 3, age: 20, address: 'Brgy. Bamban | Plaridel' },
-  { key: 'carlo', name: 'Carlo Miguel Reyes', course: 'BIT-CPT', year: 1, age: 18, address: 'Brgy. Tabing Dagat | Gumaca' },
-  { key: 'jasmine', name: 'Jasmine Nicole Bautista', course: 'BSBA-HRM', year: 2, age: 19, address: 'Brgy. Rosario | Atimonan' },
-  { key: 'rhea', name: 'Rhea Joy Castillo', course: 'BSN', year: 4, age: 22, address: 'Brgy. Bagong Silang | Gumaca' },
+  { key: 'andrea', name: 'Andrea Villanueva', course: 'BSN', year: 2 },
+  { key: 'mark', name: 'Mark Joseph Dela Cruz', course: 'BIT-CPT', year: 3 },
+  { key: 'kristine', name: 'Kristine Mae Ramos', course: 'BSBA-HRM', year: 4 },
+  { key: 'johnpaul', name: 'John Paul Mendoza', course: 'BSED-MATH', year: 1 },
+  { key: 'patricia', name: 'Patricia Anne Santos', course: 'BSED-SS', year: 3 },
+  { key: 'carlo', name: 'Carlo Miguel Reyes', course: 'BIT-CPT', year: 1 },
+  { key: 'jasmine', name: 'Jasmine Nicole Bautista', course: 'BSBA-HRM', year: 2 },
+  { key: 'rhea', name: 'Rhea Joy Castillo', course: 'BSN', year: 4 },
   // BIT-CPT pair for demos: one fully verified, one whose student ID isn't
   // verified yet (can log in, browse and post "Looking For" only).
-  { key: 'angelo', name: 'Angelo Ramirez', course: 'BIT-CPT', year: 2, age: 19, address: 'Brgy. San Diego | Gumaca' },
-  { key: 'bea', name: 'Bea Marquez', course: 'BIT-CPT', year: 4, age: 21, address: 'Brgy. Mabini | Gumaca', unverified: true },
+  { key: 'angelo', name: 'Angelo Ramirez', course: 'BIT-CPT', year: 2 },
+  { key: 'bea', name: 'Bea Marquez', course: 'BIT-CPT', year: 4, unverified: true },
   // Demo administrator: full Admin Panel access (approve IDs and listings,
   // reports, appeals, bans, insights). No listings of its own.
-  // Faculty member (approved faculty request, verified so they can post).
-  { key: 'faculty', name: 'Prof. Ramon Castillo', course: 'BIT-CPT', year: null, age: 45, address: 'Brgy. Poblacion | Gumaca', role: 'faculty', facultyRequest: 'approved' },
-  { key: 'admin', name: 'GumaCart Admin', course: null, year: null, age: 25, address: 'SLSU Gumaca Campus | Gumaca', role: 'admin' },
+  // Faculty member: the same kind of account, with "Faculty" as year level.
+  { key: 'faculty', name: 'Prof. Ramon Castillo', course: 'BIT-CPT', year: 'faculty' },
+  { key: 'admin', name: 'GumaCart Admin', course: null, year: null, role: 'admin' },
 ];
 const emailOf = (key) => `gumacart.demo.${key}@slsu.edu.ph`;
 
@@ -104,8 +104,8 @@ async function create() {
     const user = await auth.createUser({ email: emailOf(u.key), password, displayName: u.name, emailVerified: true });
     uids[u.key] = user.uid;
     await db.collection('users').doc(user.uid).set({
-      uid: user.uid, name: u.name, email: emailOf(u.key), address: u.address, age: u.age,
-      role: u.role || 'student', facultyRequest: u.facultyRequest || 'none', course: u.course, yearLevel: u.year,
+      uid: user.uid, name: u.name, email: emailOf(u.key),
+      role: u.role || 'student', facultyRequest: 'none', course: u.course, yearLevel: u.year,
       verificationStatus: u.unverified ? null : 'verified', createdAt: FieldValue.serverTimestamp(), demo: true,
     });
     console.log(`  user  ${u.name} (${u.course}, year ${u.year})`);

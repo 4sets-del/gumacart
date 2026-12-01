@@ -351,7 +351,7 @@ exports.onUserDocUpdate = functions
           storeType: "sold",
           styleKey: "verified",
           title: "You're verified!",
-          body: "Your SLSU student ID was approved. You can now post listings.",
+          body: "Your SLSU ID was approved. You can now post listings.",
           data: { nav: "self" },
         });
       } else {
@@ -844,7 +844,7 @@ async function deleteUserData(uid) {
   await db.recursiveDelete(userRef);
   await db.recursiveDelete(db.collection("wishlists").doc(uid));
 
-  // Uploaded files: profile photo, listing photos, student ID and review photos.
+  // Uploaded files: profile photo, listing photos, SLSU ID and review photos.
   const bucket = getStorage().bucket();
   await Promise.all(
     [`profiles/${uid}/`, `listings/${uid}/`, `verifications/${uid}/`, `reviews/${uid}/`].map((prefix) =>
