@@ -186,8 +186,10 @@ function MainTabs() {
           headerShown: false,
           // Tabs that aren't visible stop re-rendering until you come back.
           freezeOnBlur: true,
-          // A quick slide-and-fade between tabs instead of a hard cut.
-          animation: IS_DESKTOP ? 'fade' : 'shift',
+          // Tabs switch instantly, like Messenger/Shopee. (An animated
+          // 'shift' showed a see-through ghost of the old tab on Android,
+          // because hidden tabs are frozen.) The tap still gives a tick.
+          animation: 'none',
           tabBarActiveTintColor: COLORS.primary,
           tabBarInactiveTintColor: COLORS.textMuted,
           tabBarStyle: IS_DESKTOP ? { display: 'none' } : {
