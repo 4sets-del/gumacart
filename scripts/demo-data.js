@@ -1,4 +1,4 @@
-// Demo data for presentations: 8 student accounts (different courses and
+// Demo data for presentations: 10 student accounts (different courses and
 // year levels) and 20 approved listings with photos (scripts/demo/images,
 // credits in scripts/demo/CREDITS.md). Everything it creates is marked
 // demo: true, so it can be removed again in one go.
@@ -39,6 +39,10 @@ const USERS = [
   { key: 'carlo', name: 'Carlo Miguel Reyes', course: 'BIT-CPT', year: 1, age: 18, address: 'Brgy. Tabing Dagat | Gumaca' },
   { key: 'jasmine', name: 'Jasmine Nicole Bautista', course: 'BSBA-HRM', year: 2, age: 19, address: 'Brgy. Rosario | Atimonan' },
   { key: 'rhea', name: 'Rhea Joy Castillo', course: 'BSN', year: 4, age: 22, address: 'Brgy. Bagong Silang | Gumaca' },
+  // BIT-CPT pair for demos: one fully verified, one whose student ID isn't
+  // verified yet (can log in, browse and post "Looking For" only).
+  { key: 'angelo', name: 'Angelo Ramirez', course: 'BIT-CPT', year: 2, age: 19, address: 'Brgy. San Diego | Gumaca' },
+  { key: 'bea', name: 'Bea Marquez', course: 'BIT-CPT', year: 4, age: 21, address: 'Brgy. Mabini | Gumaca', unverified: true },
 ];
 const emailOf = (key) => `gumacart.demo.${key}@slsu.edu.ph`;
 
@@ -85,7 +89,8 @@ async function demoUsers() {
 async function create() {
   const existing = new Map((await demoUsers()).map((d) => [d.data().email, d.id]));
   const titles = new Set((await db.collection('listings').where('demo', '==', true).get()).docs.map((d) => d.data().title));
-  const password = `Demo-${crypto.randomBytes(4).toString('hex')}`;
+  // DEMO_PASSWORD=... reuses the existing demo password for new accounts.
+  const password = process.env.DEMO_PASSWORD || `Demo-${crypto.randomBytes(4).toString('hex')}`;
   let newUsers = 0, newListings = 0;
   const uids = {};
   for (const u of USERS) {
@@ -96,7 +101,7 @@ async function create() {
     await db.collection('users').doc(user.uid).set({
       uid: user.uid, name: u.name, email: emailOf(u.key), address: u.address, age: u.age,
       role: 'student', facultyRequest: 'none', course: u.course, yearLevel: u.year,
-      verificationStatus: 'verified', createdAt: FieldValue.serverTimestamp(), demo: true,
+      verificationStatus: u.unverified ? null : 'verified', createdAt: FieldValue.serverTimestamp(), demo: true,
     });
     console.log(`  user  ${u.name} (${u.course}, year ${u.year})`);
   }
