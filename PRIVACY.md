@@ -47,8 +47,9 @@ SLSU-GumaCart ("GumaCart", "we") is a campus marketplace for students and facult
 ## 6. How long we keep it
 
 - We keep your information while your account exists.
-- When you delete your account (Settings → Delete account), we delete your login, profile, listings and their photos, profile photo, SLSU ID photo, reviews you wrote (and their photos) or received, saved items, saved searches and notifications.
+- When you delete your account (Settings → Delete account), we delete your login, profile, listings and their photos, profile photo, SLSU ID photo, reviews you wrote (and their photos) or received, sale records, saved items, saved searches, notifications, and your "Active now" and reply-time information.
 - Conversations are kept so the other person still has their chat history; your messages in them remain.
+- Reports, appeals and feedback are kept so admins have a record of past moderation.
 - If an admin removes your account, the same deletion happens.
 
 ## 7. Your choices and rights

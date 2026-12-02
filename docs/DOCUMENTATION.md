@@ -459,7 +459,7 @@ All in `functions/index.js`, region `asia-southeast1`:
 | `onFeedbackCreated` | new feedback | Notifies admins |
 | `onAppealResolved` | appeal decided | Notifies the user |
 | `onReportResolved` | report decided | Notifies about warnings, removals, false reports |
-| `onAccountDeleted` | login deleted | Deletes the user's profile, listings, reviews, saved items and files |
+| `onAccountDeleted` | login deleted | Deletes the user's profile, listings, reviews, sale records, saved items, presence/reply stats and files (chats are kept for the other person) |
 | `adminDeleteUser` | callable (admins) | Deletes an account from the Admin Panel |
 | `listingPage` | HTTPS (via Hosting) | Shared-link page with item preview |
 

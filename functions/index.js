@@ -831,12 +831,24 @@ async function deleteUserData(uid) {
 
   // Their listings, and reviews they wrote or received. Deleting reviews
   // triggers onReviewWrite, which updates the affected sellers' ratings.
-  const [listings, written, received] = await Promise.all([
+  // Also their sale records (as buyer or seller); the reviews tied to them
+  // are deleted here too.
+  const [listings, written, received, bought, sold] = await Promise.all([
     db.collection("listings").where("sellerId", "==", uid).get(),
     db.collection("reviews").where("reviewerId", "==", uid).get(),
     db.collection("reviews").where("sellerId", "==", uid).get(),
+    db.collection("deals").where("buyerId", "==", uid).get(),
+    db.collection("deals").where("sellerId", "==", uid).get(),
   ]);
-  await Promise.all([...listings.docs, ...written.docs, ...received.docs].map((d) => d.ref.delete()));
+  await Promise.all(
+    [...listings.docs, ...written.docs, ...received.docs, ...bought.docs, ...sold.docs].map((d) => d.ref.delete()),
+  );
+
+  // "Active now" and reply-speed stats.
+  await Promise.all([
+    db.collection("presence").doc(uid).delete(),
+    db.collection("replyStats").doc(uid).delete(),
+  ]);
 
   // Profile document plus its notifications, saved searches, blocked list
   // and any old cart / follow data; and their saved items (wishlist).
