@@ -1,7 +1,7 @@
 // The v1 API keeps the existing deployed (1st gen) functions as they are.
 const functions = require("firebase-functions/v1");
 const { initializeApp } = require("firebase-admin/app");
-const { getFirestore, FieldValue, FieldPath } = require("firebase-admin/firestore");
+const { getFirestore, FieldValue, FieldPath, Timestamp } = require("firebase-admin/firestore");
 const { getStorage } = require("firebase-admin/storage");
 const { getAuth } = require("firebase-admin/auth");
 const { getMessaging } = require("firebase-admin/messaging");
@@ -122,8 +122,15 @@ async function notifyUser(userId, { storeType, styleKey, title, body, data, grou
   // Each phone has an Expo token; phones on a current APK also pair it with
   // their Firebase token (fcmFor[expoToken] = fcmToken, utils/notifications.js).
   // Paired phones get the direct Firebase push, the rest Expo's: one each.
-  const tokens = Array.isArray(userData.pushTokens) ? userData.pushTokens : [];
-  const pairs = userData.fcmFor || {};
+  // Tokens are private (users/{uid}/private/push); older app versions kept
+  // them on the profile, so both are read.
+  const pushRef = db.collection("users").doc(userId).collection("private").doc("push");
+  const priv = (await pushRef.get()).data() || {};
+  const tokens = [...new Set([
+    ...(Array.isArray(priv.pushTokens) ? priv.pushTokens : []),
+    ...(Array.isArray(userData.pushTokens) ? userData.pushTokens : []),
+  ])];
+  const pairs = { ...(userData.fcmFor || {}), ...(priv.fcmFor || {}) };
   const fcmTargets = [...new Set(tokens.map((t) => pairs[t]).filter(Boolean))];
   const expoTargets = tokens.filter((t) => !pairs[t]);
   if (!fcmTargets.length && !expoTargets.length) return;
@@ -146,7 +153,8 @@ async function notifyUser(userId, { storeType, styleKey, title, body, data, grou
     const deadPairs = Object.keys(pairs).filter((t) => dead.includes(pairs[t]));
     if (deadPairs.length) {
       const args = deadPairs.flatMap((t) => [new FieldPath("fcmFor", t), FieldValue.delete()]);
-      await db.collection("users").doc(userId).update(...args);
+      await db.collection("users").doc(userId).update(...args).catch(() => {});
+      await pushRef.update(...args).catch(() => {});
     }
   }
   if (!expoTargets.length) return;
@@ -169,7 +177,8 @@ async function notifyUser(userId, { storeType, styleKey, title, body, data, grou
 
   const deadTokens = await sendExpoPush(messages);
   if (deadTokens.length) {
-    await db.collection("users").doc(userId).update({ pushTokens: FieldValue.arrayRemove(...deadTokens) });
+    await db.collection("users").doc(userId).update({ pushTokens: FieldValue.arrayRemove(...deadTokens) }).catch(() => {});
+    await pushRef.update({ pushTokens: FieldValue.arrayRemove(...deadTokens) }).catch(() => {});
   }
 }
 
@@ -339,6 +348,13 @@ exports.onUserDocUpdate = functions
   .onUpdate(async (change, context) => {
     const before = change.before.data();
     const after = change.after.data();
+    // Older app versions saved the SLSU ID number and photo on the public
+    // profile; move them to the private part (owner and admins only).
+    if (after.verification && typeof after.verification === "object") {
+      await change.after.ref.collection("private").doc("verification")
+        .set(after.verification, { merge: true });
+      await change.after.ref.update({ verification: FieldValue.delete() });
+    }
     // Photos removed while editing the listing.
     const kept = new Set(listingPhotos(after));
     await deleteStorageUrls(listingPhotos(before).filter((u) => !kept.has(u)));
@@ -493,7 +509,9 @@ exports.onListingStatusChange = functions
     // reversed: the poster is the one who got the item, so the poster rates
     // the person they got it from (that person is the deal's "seller").
     const type = after.type || "sell";
-    const ratePrompt = async (otherId) => {
+    const ratePrompt = async (otherId, qty = 1) => {
+      const n = Math.max(1, Number(qty) || 1);
+      const what = n > 1 ? `${n} × "${itemName}"` : `"${itemName}"`;
       const other = (await db.collection("users").doc(otherId).get()).data() || {};
       const otherName = other.name || "them";
       const posterGotIt = type === "buy";
@@ -503,7 +521,9 @@ exports.onListingStatusChange = functions
         listingId,
         listingName: itemName,
         listingImage: (after.images && after.images[0]) || after.image || null,
-        price: type === "sell" ? (after.price || 0) : 0,
+        price: type === "sell" ? (after.price || 0) * n : 0,
+        unitPrice: type === "sell" ? (after.price || 0) : 0,
+        quantity: n,
         type,
         sellerId: giver.id, sellerName: giver.name,
         buyerId: getter.id, buyerName: getter.name,
@@ -511,10 +531,10 @@ exports.onListingStatusChange = functions
         createdAt: FieldValue.serverTimestamp(),
       });
       const [title, body] = {
-        sell: ["How was your purchase?", `You got "${itemName}" from ${giver.name}. Tap to leave a rating.`],
-        buy: ["How was it?", `You got "${itemName}" from ${giver.name}. Tap to rate them.`],
-        barter: ["How was the exchange?", `You exchanged with ${giver.name} for "${itemName}". Tap to rate them.`],
-        donate: ["How was it?", `${giver.name} gave you "${itemName}". Tap to leave a rating.`],
+        sell: ["How was your purchase?", `You got ${what} from ${giver.name}. Tap to leave a rating.`],
+        buy: ["How was it?", `You got ${what} from ${giver.name}. Tap to rate them.`],
+        barter: ["How was the exchange?", `You exchanged with ${giver.name} for ${what}. Tap to rate them.`],
+        donate: ["How was it?", `${giver.name} gave you ${what}. Tap to leave a rating.`],
       }[type] || [];
       await notifyUser(getter.id, {
         storeType: "rate_prompt",
@@ -567,13 +587,13 @@ exports.onListingStatusChange = functions
 
     // One unit of a multi-quantity listing sold: invite that buyer to rate.
     if (newSale && after.lastSaleTo && after.lastSaleTo !== sellerId) {
-      await ratePrompt(after.lastSaleTo);
+      await ratePrompt(after.lastSaleTo, after.lastSaleQty);
     }
 
     if (statusChanged && after.status === "sold") {
       // The person who got the item rates the deal; everyone else who was
       // interested is told it's done.
-      if (after.soldTo && after.soldTo !== sellerId) await ratePrompt(after.soldTo);
+      if (after.soldTo && after.soldTo !== sellerId) await ratePrompt(after.soldTo, after.soldQty);
       const [doneTitle, doneBody] = {
         buy: ["Request fulfilled", `${sellerName} already found "${itemName}". Thanks for offering!`],
         barter: ["Item exchanged", `Sorry, "${itemName}" has already been exchanged.`],
@@ -885,6 +905,150 @@ exports.adminDeleteUser = functions
       await deleteUserData(uid);
     }
     return { ok: true };
+  });
+
+// ── School year ────────────────────────────────────────────────────────
+// Admin Panel → "Start new school year" moves every student up a year:
+// 1st→2nd→3rd→4th, 4th→Alumni. Alumni keep their account for one school
+// year (they can finish deals and rate, but not post); at the next school
+// year they're warned and their account is deleted 30 days later (unless
+// they say they're still enrolled). Faculty and admins are not changed.
+// Each student confirms their year level once (irregular students can fix
+// it). Runs once per school year, and the last run can be undone.
+const SY_DOC = () => db.collection("config").doc("schoolYear");
+const ALUMNI_GRACE_DAYS = 30;
+
+// "2026-2027" for dates from June 2026 to May 2027.
+function schoolYearOf(date = new Date()) {
+  const y = date.getFullYear();
+  const start = date.getMonth() >= 5 ? y : y - 1;
+  return `${start}-${start + 1}`;
+}
+
+async function requireAdmin(context) {
+  const uid = context.auth?.uid;
+  if (!uid) throw new functions.https.HttpsError("unauthenticated", "Sign in first.");
+  const me = await db.collection("users").doc(uid).get();
+  if (me.data()?.role !== "admin") throw new functions.https.HttpsError("permission-denied", "Only admins can do this.");
+  return uid;
+}
+
+const nextYear = { 1: 2, 2: 3, 3: 4, 4: "alumni" };
+
+exports.startSchoolYear = functions
+  .region("asia-southeast1")
+  .runWith({ timeoutSeconds: 300 })
+  .https.onCall(async (data, context) => {
+    const adminId = await requireAdmin(context);
+    const sy = schoolYearOf();
+    const cfg = (await SY_DOC().get()).data() || {};
+    if (cfg.current === sy) {
+      throw new functions.https.HttpsError("already-exists", `School year ${sy} was already started.`);
+    }
+
+    const users = await db.collection("users").get();
+    const now = Date.now();
+    const deleteAt = Timestamp.fromMillis(now + ALUMNI_GRACE_DAYS * DAY);
+    const changes = [];
+    const counts = { "1": 0, "2": 0, "3": 0, "4": 0, alumni: 0, faculty: 0, other: 0 };
+    for (const d of users.docs) {
+      const u = d.data();
+      if (u.role === "admin" || u.role === "banned") { counts.other++; continue; }
+      const y = u.yearLevel;
+      if (y === "faculty" || u.role === "faculty") { counts.faculty++; continue; }
+      if (y === "alumni") {
+        // Alumni from an earlier school year: warn, delete in 30 days.
+        if (u.alumniSY !== sy && !u.deletionScheduledAt) {
+          changes.push({ uid: d.id, from: { yearLevel: y, needsYearConfirm: !!u.needsYearConfirm }, to: { deletionScheduledAt: deleteAt, needsYearConfirm: true }, kind: "delete" });
+          counts.alumni++;
+        } else counts.other++;
+        continue;
+      }
+      const n = nextYear[Number(y)];
+      if (!n) { counts.other++; continue; }
+      counts[String(Number(y))]++;
+      changes.push({
+        uid: d.id,
+        from: { yearLevel: y, needsYearConfirm: !!u.needsYearConfirm },
+        to: n === "alumni"
+          ? { yearLevel: "alumni", alumniSY: sy, needsYearConfirm: true }
+          : { yearLevel: n, needsYearConfirm: true },
+        kind: n === "alumni" ? "alumni" : "up",
+      });
+    }
+
+    if (data?.dryRun) return { sy, counts, changes: changes.length, current: cfg.current || null };
+
+    for (let i = 0; i < changes.length; i += 400) {
+      const batch = db.batch();
+      for (const c of changes.slice(i, i + 400)) batch.update(db.collection("users").doc(c.uid), c.to);
+      await batch.commit();
+    }
+    await SY_DOC().set({
+      current: sy,
+      previous: cfg.current || null,
+      last: { sy, at: FieldValue.serverTimestamp(), by: adminId, undone: false, counts,
+        changes: changes.map((c) => ({ uid: c.uid, from: c.from, kind: c.kind })) },
+    }, { merge: true });
+
+    // Tell each student (best effort; the count is what matters).
+    const label = (v) => (v === "alumni" ? "Alumni" : `${v}${v === 2 ? "nd" : v === 3 ? "rd" : "th"} Year`);
+    await Promise.all(changes.map((c) => notifyUser(c.uid, c.kind === "delete" ? {
+      storeType: "system", styleKey: "system",
+      title: "Your account will be deleted in 30 days",
+      body: "You graduated last school year, so your GumaCart account will be deleted. Still enrolled? Open the app and confirm your year level to keep it.",
+      data: { nav: "self" },
+    } : {
+      storeType: "system", styleKey: "system",
+      title: `🎓 Welcome to SY ${sy}!`,
+      body: c.kind === "alumni"
+        ? "Congratulations, graduate! You're now Alumni: you can finish your deals for one more school year. Still enrolled? Update your year level."
+        : `You're now ${label(c.to.yearLevel)}. Not right? Confirm your year level in the app.`,
+      data: { nav: "self" },
+    }).catch(() => {})));
+    return { sy, counts, changes: changes.length };
+  });
+
+// Puts every student back to how they were before the last "Start new
+// school year" (mistakes happen); only once.
+exports.undoSchoolYear = functions
+  .region("asia-southeast1")
+  .runWith({ timeoutSeconds: 300 })
+  .https.onCall(async (data, context) => {
+    await requireAdmin(context);
+    const cfg = (await SY_DOC().get()).data() || {};
+    const last = cfg.last;
+    if (!last || last.undone) throw new functions.https.HttpsError("failed-precondition", "There's nothing to undo.");
+    for (let i = 0; i < last.changes.length; i += 400) {
+      const batch = db.batch();
+      for (const c of last.changes.slice(i, i + 400)) {
+        const back = { yearLevel: c.from.yearLevel, needsYearConfirm: c.from.needsYearConfirm };
+        if (c.kind === "alumni") back.alumniSY = FieldValue.delete();
+        if (c.kind === "delete") back.deletionScheduledAt = FieldValue.delete();
+        batch.update(db.collection("users").doc(c.uid), back);
+      }
+      await batch.commit().catch((e) => console.error("undoSchoolYear", e.message));
+    }
+    await SY_DOC().set({ current: cfg.previous || null, last: { ...last, undone: true } }, { merge: true });
+    return { sy: last.sy, restored: last.changes.length };
+  });
+
+// Daily: deletes alumni accounts whose 30-day warning has passed (the
+// account deletion clean-up, onAccountDeleted, removes their data).
+exports.deleteExpiredAlumni = functions
+  .region("asia-southeast1")
+  .pubsub.schedule("every day 03:00")
+  .timeZone("Asia/Manila")
+  .onRun(async () => {
+    const due = await db.collection("users").where("deletionScheduledAt", "<=", Timestamp.now()).get();
+    for (const d of due.docs) {
+      if (d.data().yearLevel !== "alumni") continue; // kept their account
+      try { await getAuth().deleteUser(d.id); } catch (e) {
+        if (e.code === "auth/user-not-found") await deleteUserData(d.id);
+        else console.error("deleteExpiredAlumni", d.id, e.message);
+      }
+    }
+    return null;
   });
 
 // Shared listing links: builds the page (with the item's photo, name and

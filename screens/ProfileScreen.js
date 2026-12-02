@@ -227,6 +227,17 @@ export default function ProfileScreen({ navigation }) {
             </View>
           </View>
 
+          {userData?.deletionScheduledAt ? (
+            <TouchableOpacity style={[styles.notice, { backgroundColor: COLORS.errorLight }]} activeOpacity={0.8} onPress={() => updateDoc(doc(db, "users", user.uid), { needsYearConfirm: true }).catch(() => {})}>
+              <Ionicons name="alert-circle-outline" size={15} color={COLORS.error} />
+              <Text style={[styles.noticeText, { color: COLORS.error }]}>Graduated: account will be deleted on {userData.deletionScheduledAt.toDate?.().toLocaleDateString()} · Still enrolled? Tap</Text>
+            </TouchableOpacity>
+          ) : userData?.yearLevel === "alumni" ? (
+            <View style={[styles.notice, { backgroundColor: COLORS.primaryPale }]}>
+              <Ionicons name="school-outline" size={15} color={COLORS.primary} />
+              <Text style={[styles.noticeText, { color: COLORS.primary }]}>Alumni: you can finish your deals and chat until next school year; posting is off.</Text>
+            </View>
+          ) : null}
           {userData && !isVerified && !isAdmin && (
             <TouchableOpacity style={[styles.notice, { backgroundColor: COLORS.primaryPale }]} activeOpacity={0.8} onPress={() => navigation.navigate("Verification")}>
               <Ionicons name="shield-checkmark-outline" size={15} color={COLORS.primary} />

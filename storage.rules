@@ -1,37 +1,62 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn()
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    function isImage(maxMb) {
+      return request.resource.size < maxMb * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+    function isMedia(maxMb) {
+      return request.resource.size < maxMb * 1024 * 1024
+        && request.resource.contentType.matches('(image|video|audio)/.*');
+    }
+
+    // Profile photos: anyone signed in sees them; only the owner changes theirs.
     match /profiles/{userId}/{file} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == userId && (request.resource == null || isImage(10));
     }
 
-    match /listings/{file=**} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null;
+    // Listing photos and videos: listings/{sellerId}/... Only the seller
+    // uploads (the server deletes them when a listing is removed).
+    match /listings/{userId}/{file=**} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == userId && isMedia(300);
+      allow delete: if signedIn() && request.auth.uid == userId;
     }
 
+    // Report proof photos: reports/{reporterId}_{time}.jpg. Only admins view
+    // them; reporters add their own and can't overwrite anything.
     match /reports/{file} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null;
+      allow read: if isAdmin();
+      allow create: if signedIn() && file.matches(request.auth.uid + '_.*') && isImage(15);
     }
 
-    // Photos and videos sent in chat (ChatScreen uploads to chats/{conversationId}/...)
-    match /chats/{file=**} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null;
+    // Chat photos, videos and voice messages: only the chat's two people.
+    match /chats/{convId}/{file=**} {
+      function inChat() {
+        return signedIn() && request.auth.uid in
+          firestore.get(/databases/(default)/documents/conversations/$(convId)).data.participants;
+      }
+      allow read: if inChat() || isAdmin();
+      allow create: if inChat() && isMedia(300);
     }
 
     // Photos on reviews: reviews/{reviewerId}/{reviewId}/... Anyone signed in
     // can see them; only the reviewer can add or remove their own.
     match /reviews/{userId}/{file=**} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == userId && (request.resource == null || isImage(15));
     }
 
-    match /verifications/{file=**} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null;
+    // SLSU ID photos: only the owner and admins.
+    match /verifications/{userId}/{file=**} {
+      allow read: if signedIn() && (request.auth.uid == userId || isAdmin());
+      allow write: if signedIn() && request.auth.uid == userId && (request.resource == null || isImage(15));
     }
   }
 }

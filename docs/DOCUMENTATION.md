@@ -363,6 +363,7 @@ Letter avatars are pre-generated PNGs on Hosting (`hosting/avatars/<colour>/<let
 `screens/AdminPanelScreen.js` (admins have `role: "admin"` on their user document, set in the Firebase console; admins need an SLSU email too). Six tabs:
 
 - **Verify** — approve/reject SLSU IDs.
+- **Users → School year** — at the start of each school year, one tap moves every student up a year (4th year → Alumni) with a preview and Undo; students confirm or correct their year level once. Alumni can finish deals but not post; one school year later they're warned and their account is deleted after 30 days (`startSchoolYear`, `undoSchoolYear`, `deleteExpiredAlumni`).
 - **Listings** — approve or reject pending listings; browse approved ones (cards note videos: "🎥 2 videos (tap to watch)").
 - **Reports** — listings, users and chat messages (`components/MessageReportCard.js` shows the message with its context).
 - **Appeals** — accept or decline suspension appeals.
@@ -411,13 +412,20 @@ Indexes are in `firestore.indexes.json`, including collection-group indexes for 
 
 `firestore.rules` and `storage.rules` enforce, among others:
 
-- Only signed-in users read data; only **SLSU accounts** create profiles and listings; banned users can't create listings.
-- Users edit only their own profile; listing owners or admins edit/delete listings.
-- Anyone signed in may only **+1** a listing's view counter and **±1** its save counter.
-- Sale records are written only by the server; presence only by its owner.
-- Storage: profile photos and review photos are writable only by their owner.
+- Only **SLSU accounts with a verified email** post, chat, review and report; banned users can't.
+- **Profiles:** users edit only their own, and never their role, ratings, warnings, bans or verification (they can only request it). **SLSU ID details and push tokens** are in `users/{uid}/private/` (owner and admins only); ID photos are readable by the owner and admins only.
+- **Listings:** created only as the poster's own, as **pending** (admins approve); selling, bartering and donating need a verified SLSU ID; alumni can't post. Sellers can mark sold, mark active again or renew, but not approve their own listing.
+- **Chats:** only the two participants can read or write a chat, its messages and its photos; a chat's ID must be its two participants' IDs; messages are sent as yourself and only the sender edits the text.
+- **Reviews:** only the buyer of a real sale (`deals/{id}`, written by the server) can review it, once, with 1–5 stars. Ratings (`avgRating`) are computed by the server only.
+- Counters move only by ±1; sale records, reply stats and the school year are server-only; report photos are visible to admins only.
+- Uploads are limited by type and size (images 10–15 MB, videos 300 MB) and only into your own folders.
+- Passwords: handled by Firebase Authentication (hashed, never stored by the app); new passwords need 8+ characters with letters and numbers.
 
-> **Known gap (decided 2026-10-21):** broader tightening of the rules (e.g. who may create reviews, self-verification) was deliberately postponed, since the user base is a single campus. **Revisit before any public / Play Store release.**
+**Tests:** `tests/rules-test.js` checks 26 normal actions are allowed and 32 attacks are blocked, in the Firebase emulator (needs Java 21):
+
+```bash
+npx firebase-tools emulators:exec --only firestore,storage --project demo-gumacart "NODE_PATH=<dir with @firebase/rules-unit-testing> node tests/rules-test.js $PWD"
+```
 
 ### 6.3 Cloud Storage
 
@@ -567,7 +575,7 @@ Scripts that take `<key.json>` need a Firebase **service-account key** (Firebase
 
 - **The notification patch is tied to expo-notifications 57.0.24.** Upgrading that package (or the Expo SDK) means redoing the patch for the new version; otherwise the install fails or the notification features silently disappear. Keep `buildFromSource` in `package.json`.
 - **SLSU domain** is declared in two places: `constants/school.js` (app) and `isSlsuEmail()` in `firestore.rules` (server). Change both, then deploy the rules.
-- **Play Store release:** build with the `production` profile; add the Play signing certificate's fingerprint to `hosting/.well-known/assetlinks.json`; revisit the security rules (§6.2).
+- **Play Store release:** build with the `production` profile; add the Play signing certificate's fingerprint to `hosting/.well-known/assetlinks.json`; rerun the rules tests (§6.2) after any rule change.
 - **Expo Go** on the phone must be the SDK 57 version (newer Expo Go can't open the project). Upgrading the project to SDK 58 is a separate task.
 - **Videos** upload uncompressed (a 1-minute video can be 50–150 MB). If storage or data use becomes a problem, add a length limit or lower the recording quality.
 - **No limit on photos/videos per listing** — uploads are throttled (3 at a time), and the server cleans up deleted media.

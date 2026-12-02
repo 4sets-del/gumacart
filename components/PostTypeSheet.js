@@ -5,7 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { RADIUS, FONTS } from '../constants/theme';
 import { useTheme } from '../context/ThemeContext';
 import Sheet from './Sheet';
-import { canPostType } from '../constants/school';
+import { isAlumni, canPostType } from '../constants/school';
 
 // The four kinds of post, in the same order and colors as Create Listing.
 export const POST_TYPES = (COLORS) => ([
@@ -29,6 +29,7 @@ export default function PostTypeSheet({ visible, onClose, onPick, selected, prof
   const types = POST_TYPES(COLORS);
   const anyLocked = types.some((t) => !canPostType(profile, t.id));
   const pending = profile?.verificationStatus === 'pending';
+  const alumni = isAlumni(profile);
   return (
     <Sheet
       visible={visible}
@@ -66,12 +67,17 @@ export default function PostTypeSheet({ visible, onClose, onPick, selected, prof
                 <Ionicons name="checkmark-circle" size={20} color={t.color} style={styles.check} />
               ) : null}
               <Text style={[styles.label, { color: locked ? COLORS.textMuted : t.color }]}>{t.label}</Text>
-              <Text style={styles.sub}>{locked ? 'Needs a verified SLSU ID' : t.sub}</Text>
+              <Text style={styles.sub}>{locked ? (alumni ? 'Not for alumni' : 'Needs a verified SLSU ID') : t.sub}</Text>
             </TouchableOpacity>
           );
         })}
       </View>
-      {anyLocked ? (
+      {alumni ? (
+        <View style={styles.verifyBar}>
+          <Ionicons name="school" size={18} color={COLORS.primary} />
+          <Text style={styles.verifyText}>Graduates can finish their deals and chat, but can't post new listings. Still enrolled? Update your year level in Settings → Edit Profile.</Text>
+        </View>
+      ) : anyLocked ? (
         <TouchableOpacity style={styles.verifyBar} activeOpacity={pending ? 1 : 0.85} onPress={pending ? undefined : onVerify} disabled={pending || !onVerify}>
           <Ionicons name={pending ? 'hourglass' : 'shield-checkmark'} size={18} color={pending ? COLORS.warning : COLORS.primary} />
           <Text style={styles.verifyText}>

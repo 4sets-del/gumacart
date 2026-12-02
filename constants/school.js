@@ -37,9 +37,20 @@ export function normalizeCourse(code) {
 // the same kind of account; faculty just pick "Faculty" here.
 export const YEAR_LEVELS = [1, 2, 3, 4, 'faculty'];
 export const isFacultyYear = (year) => year === 'faculty';
+// Graduates: after 4th year the new school year makes them "alumni" (see
+// startSchoolYear in functions/index.js). They keep their account for one
+// school year but can't post new listings.
+export const isAlumni = (profile) => profile?.yearLevel === 'alumni';
+
+// "2026-2027" for dates from June 2026 to May 2027 (same rule as the server).
+export function schoolYearOf(date = new Date()) {
+  const start = date.getMonth() >= 5 ? date.getFullYear() : date.getFullYear() - 1;
+  return `${start}-${start + 1}`;
+}
 
 export function yearLabel(year) {
   if (isFacultyYear(year)) return 'Faculty';
+  if (year === 'alumni') return 'Alumni';
   const n = Number(year);
   if (!n) return '';
   const suffix = n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th';
@@ -79,5 +90,15 @@ export function isVerifiedPoster(profile) {
 }
 
 export function canPostType(profile, type) {
+  if (isAlumni(profile)) return false; // graduates can't post new listings
   return OPEN_POST_TYPES.includes(type) || isVerifiedPoster(profile);
+}
+
+// Passwords: at least 8 characters with a letter and a number. Returns what's
+// missing, or null when it's fine. (Firebase stores only a hashed version.)
+export const MIN_PASSWORD = 8;
+export function passwordProblem(pw) {
+  if (!pw || pw.length < MIN_PASSWORD) return `Use at least ${MIN_PASSWORD} characters.`;
+  if (!/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) return 'Use both letters and numbers.';
+  return null;
 }

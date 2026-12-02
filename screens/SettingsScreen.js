@@ -27,7 +27,7 @@ import { useBlocked, unblockUser } from "../utils/blocking";
 import ScreenHeader from "../components/ScreenHeader";
 import { RADIUS, SHADOWS, FONTS, GRADIENTS, colorForName } from "../constants/theme";
 import { useTheme } from '../context/ThemeContext';
-import { normalizeCourse } from '../constants/school';
+import { normalizeCourse, passwordProblem } from '../constants/school';
 
 
 export default function SettingsScreen({ navigation }) {
@@ -151,6 +151,8 @@ export default function SettingsScreen({ navigation }) {
         // Age and address are no longer collected; remove any saved before.
         age: deleteField(),
         address: deleteField(),
+        // Not alumni (any more): keep the account.
+        ...(yearLevel === "alumni" ? {} : { alumniSY: deleteField(), deletionScheduledAt: deleteField() }),
       });
       Alert.alert("Updated", "Your profile has been saved.");
       setShowEditModal(false);
@@ -160,7 +162,7 @@ export default function SettingsScreen({ navigation }) {
 
   const handleChangePassword = async () => {
     if (!currentPassword || !newPassword || !confirmPassword) { Alert.alert("Missing fields", "Please fill in all password fields."); return; }
-    if (newPassword.length < 6) { Alert.alert("Weak password", "New password must be at least 6 characters."); return; }
+    if (passwordProblem(newPassword)) { Alert.alert("Weak password", passwordProblem(newPassword)); return; }
     if (newPassword !== confirmPassword) { Alert.alert("Mismatch", "New passwords do not match."); return; }
     setChangingPassword(true);
     try {
@@ -374,6 +376,7 @@ export default function SettingsScreen({ navigation }) {
           onCourse={setCourse}
           yearLevel={yearLevel}
           onYearLevel={setYearLevel}
+          withAlumni={yearLevel === "alumni"}
           labelStyle={styles.inputLabel}
         />
       </Sheet>
@@ -409,7 +412,7 @@ export default function SettingsScreen({ navigation }) {
         <FormField label="Current Password" icon="lock-closed-outline" secure value={currentPassword} onChangeText={setCurrentPassword} placeholder="Enter current password" />
         <FormField
           label="New Password" icon="key-outline" secure value={newPassword} onChangeText={setNewPassword} placeholder="At least 6 characters"
-          error={newPassword && newPassword.length < 6 ? "Must be at least 6 characters" : null}
+          error={newPassword ? passwordProblem(newPassword) : null}
         />
         <FormField
           label="Confirm New Password" icon="key-outline" secure value={confirmPassword} onChangeText={setConfirmPassword} placeholder="Re-enter new password"

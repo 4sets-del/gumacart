@@ -113,7 +113,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       console.log(`Approved "${l.data().name}"`);
       break;
     }
-    case 'verify': await db.collection('users').doc(you.uid).update({ verificationStatus: 'verified', 'verification.status': 'approved', 'verification.reviewedAt': FieldValue.serverTimestamp() }); break;
+    case 'verify':
+      await db.collection('users').doc(you.uid).update({ verificationStatus: 'verified' });
+      await db.collection('users').doc(you.uid).collection('private').doc('verification')
+        .set({ status: 'approved', reviewedAt: FieldValue.serverTimestamp() }, { merge: true });
+      break;
     default: throw new Error(`Unknown action "${action}"`);
   }
   console.log(`${meName} → ${youName}: ${action} done`);

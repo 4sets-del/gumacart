@@ -12,7 +12,7 @@ import { auth, db } from '../firebaseConfig';
 import { RADIUS, FONTS } from '../constants/theme';
 import { useTheme } from '../context/ThemeContext';
 import GradientButton from '../components/GradientButton';
-import { SCHOOL_DOMAIN, isSchoolEmail } from '../constants/school';
+import { SCHOOL_DOMAIN, isSchoolEmail, passwordProblem } from '../constants/school';
 import AcademicFields from '../components/AcademicFields';
 
 export default function SignupScreen({ navigation }) {
@@ -49,8 +49,8 @@ export default function SignupScreen({ navigation }) {
       Alert.alert('SLSU email required', `GumaCart is only for the SLSU community. Please sign up with your institutional email ending in @${SCHOOL_DOMAIN}.`);
       return;
     }
-    if (password.length < 6) {
-      Alert.alert('Weak password', 'Password must be at least 6 characters.');
+    if (passwordProblem(password)) {
+      Alert.alert('Weak password', passwordProblem(password));
       return;
     }
 
@@ -157,7 +157,7 @@ export default function SignupScreen({ navigation }) {
               <TextInput
                 ref={passwordRef}
                 style={[styles.input, { flex: 1 }]}
-                placeholder="Create a password"
+                placeholder="8+ characters, letters and numbers"
                 placeholderTextColor={COLORS.textMuted}
                 value={password}
                 onChangeText={setPassword}

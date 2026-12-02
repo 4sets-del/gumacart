@@ -35,6 +35,9 @@ export default function EmailVerificationScreen({ navigation }) {
     try {
       await reload(user);
       if (auth.currentUser?.emailVerified) {
+        // Refresh the sign-in token so the database sees the verified email
+        // right away (the security rules require it to post and chat).
+        await auth.currentUser.getIdToken(true).catch(() => {});
         // AuthContext / AppNavigator will pick this up automatically and route to App
       } else if (!silent) {
         Alert.alert('Not Verified Yet', 'Please click the verification link in your email first.');

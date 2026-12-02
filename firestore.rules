@@ -1,40 +1,45 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isAdmin() {
-      return request.auth != null
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
-    }
+    function signedIn() { return request.auth != null; }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isAdmin() { return signedIn() && me().role == 'admin'; }
     // GumaCart is for the SLSU community only (see constants/school.js).
     function isSlsuEmail() {
-      return request.auth != null
+      return signedIn()
         && request.auth.token.get('email', '').lower().matches('.*@slsu[.]edu[.]ph');
     }
-    function isBanned() {
-      return request.auth != null
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'banned';
+    // ...and the person really owns that mailbox (clicked the link).
+    function isVerifiedSlsu() {
+      return isSlsuEmail() && request.auth.token.get('email_verified', false) == true;
     }
+    function isBanned() { return signedIn() && me().role == 'banned'; }
     function isActivelyBanned() {
       return isBanned() && (
-        !('bannedUntil' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
-        || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.bannedUntil == null
-        || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.bannedUntil > request.time
+        !('bannedUntil' in me()) || me().bannedUntil == null || me().bannedUntil > request.time
       );
     }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
 
+    // ── Profiles ────────────────────────────────────────────────────────
+    // Public profile (name, photo, course, rating, badges). Private details
+    // (SLSU ID number and photo, push tokens) live in users/{uid}/private.
     match /users/{userId} {
-      allow read: if request.auth != null;
+      allow read: if signedIn();
 
       allow create: if (request.auth.uid == userId
                         && isSlsuEmail()
                         && request.resource.data.role == 'student'
-                        && request.resource.data.get('facultyRequest', 'none') in ['none', 'pending'])
+                        && request.resource.data.get('facultyRequest', 'none') in ['none', 'pending']
+                        && !request.resource.data.keys().hasAny(['verificationStatus', 'verification',
+                             'avgRating', 'totalReviews', 'warnings', 'bannedUntil']))
                     || isAdmin();
 
       allow delete: if request.auth.uid == userId || isAdmin();
 
       allow update: if isAdmin();
 
+      // A temporary suspension that has ended may be cleared by its owner.
       allow update: if request.auth.uid == userId
         && resource.data.role == 'banned'
         && resource.data.bannedUntil != null
@@ -42,101 +47,183 @@ service cloud.firestore {
         && request.resource.data.role == 'student'
         && request.resource.data.bannedUntil == null;
 
+      // Owners edit their own profile, but not what admins or the server
+      // decide: role, ratings, warnings, bans, and verification (they may only
+      // ask for it: status "pending").
       allow update: if request.auth.uid == userId
         && !isActivelyBanned()
-        && request.resource.data.role == resource.data.role
-        && (
-             request.resource.data.get('facultyRequest', 'none') == resource.data.get('facultyRequest', 'none')
-             || request.resource.data.get('facultyRequest', 'none') in ['none', 'pending']
-           );
+        && !changed().hasAny(['role', 'avgRating', 'totalReviews', 'warnings', 'lastWarnedAt',
+             'falseReports', 'bannedUntil', 'banReason', 'rejectionReason'])
+        && (!changed().hasAny(['verificationStatus']) || request.resource.data.verificationStatus == 'pending')
+        && (!changed().hasAny(['verification']) || !('verification' in request.resource.data)
+            || request.resource.data.verification.status == 'pending')
+        && request.resource.data.get('facultyRequest', 'none') in ['none', 'pending'];
 
-      allow update: if request.auth != null
-        && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['avgRating', 'totalReviews']);
+      // Only the owner and admins: SLSU ID details, push tokens.
+      match /private/{docId} {
+        allow read: if request.auth.uid == userId || isAdmin();
+        allow write: if isAdmin()
+          || (request.auth.uid == userId
+              && (docId != 'verification' || request.resource.data.get('status', 'pending') == 'pending'));
+      }
 
       match /notifications/{notifId} {
-        allow read, write: if request.auth != null && (request.auth.uid == userId || isAdmin());
+        allow read, write: if signedIn() && (request.auth.uid == userId || isAdmin());
       }
       match /savedSearches/{searchId} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
+        allow read, write: if signedIn() && request.auth.uid == userId;
       }
       // People this user blocked. The blocked person may read only their own
       // entry, so the app can tell them they can't send messages.
       match /blocked/{blockedId} {
-        allow read: if request.auth != null && (request.auth.uid == userId || request.auth.uid == blockedId);
-        allow write: if request.auth != null && request.auth.uid == userId;
+        allow read: if signedIn() && (request.auth.uid == userId || request.auth.uid == blockedId);
+        allow write: if signedIn() && request.auth.uid == userId;
       }
     }
 
     match /appeals/{appealId} {
-      allow create: if request.auth != null
-        && request.resource.data.userId == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
       allow read, update, delete: if isAdmin();
     }
 
+    // ── Listings ────────────────────────────────────────────────────────
     match /listings/{listingId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null && !isActivelyBanned() && isSlsuEmail();
-      allow update, delete: if request.auth.uid == resource.data.sellerId || isAdmin();
+      allow read: if signedIn();
+
+      // New listings are the poster's own and wait for admin approval.
+      // Selling, bartering and donating need a verified SLSU ID; graduates
+      // (alumni) don't post.
+      allow create: if isVerifiedSlsu()
+        && !isActivelyBanned()
+        && request.resource.data.sellerId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && me().get('yearLevel', null) != 'alumni'
+        && (request.resource.data.get('type', 'sell') == 'buy'
+            || me().get('verificationStatus', null) == 'verified'
+            || me().role == 'admin');
+
+      allow update, delete: if isAdmin();
+      allow delete: if signedIn() && request.auth.uid == resource.data.sellerId;
+
+      // The seller edits their listing but can't approve it themselves:
+      // edits go back to "pending"; sold/active/expired move between each
+      // other (mark sold, mark active again, renew).
+      allow update: if signedIn()
+        && request.auth.uid == resource.data.sellerId
+        && request.resource.data.sellerId == resource.data.sellerId
+        && (request.resource.data.status == resource.data.status
+            || request.resource.data.status in ['pending', 'expired']
+            || (request.resource.data.status in ['active', 'sold']
+                && resource.data.status in ['active', 'sold', 'expired']));
 
       // Any signed-in user may bump the view counter, and nothing else: only
       // the viewCount field may change, and only by exactly +1.
-      allow update: if request.auth != null
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewCount'])
+      allow update: if signedIn()
+        && changed().hasOnly(['viewCount'])
         && request.resource.data.viewCount == resource.data.get('viewCount', 0) + 1;
 
       // Saving / un-saving (❤️) moves the save counter by exactly one, and
       // nothing else.
-      allow update: if request.auth != null
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['saveCount'])
+      allow update: if signedIn()
+        && changed().hasOnly(['saveCount'])
         && (request.resource.data.saveCount == resource.data.get('saveCount', 0) + 1
             || request.resource.data.saveCount == resource.data.get('saveCount', 0) - 1);
 
       // People interested in this listing: each person adds or removes only
       // their own entry; any signed-in user (e.g. the seller) can read them.
       match /interested/{uid} {
-        allow read: if request.auth != null;
-        allow write: if request.auth != null && request.auth.uid == uid;
+        allow read: if signedIn();
+        allow write: if signedIn() && request.auth.uid == uid;
       }
     }
+
+    // ── Chats: only the two people in them ──────────────────────────────
     match /conversations/{convId} {
-      allow read, write: if request.auth != null && !isActivelyBanned();
+      function inChat(data) { return signedIn() && request.auth.uid in data.participants; }
+
+      // (Reading a chat that doesn't exist yet is allowed, so the app can
+      // check before creating it.)
+      allow get: if resource == null || inChat(resource.data) || isAdmin();
+      allow list: if inChat(resource.data) || isAdmin();
+      // A chat's id is its two participants' ids, so nobody can create a
+      // chat between other people.
+      allow create: if isVerifiedSlsu() && !isActivelyBanned()
+        && inChat(request.resource.data)
+        && request.resource.data.participants.size() == 2
+        && (convId == request.resource.data.participants[0] + '_' + request.resource.data.participants[1]
+            || convId == request.resource.data.participants[1] + '_' + request.resource.data.participants[0]);
+      allow update: if inChat(resource.data) && !isActivelyBanned()
+        && request.resource.data.participants == resource.data.participants;
+      allow delete: if isAdmin();
+
       match /messages/{msgId} {
-        allow read, write: if request.auth != null && !isActivelyBanned();
+        function chat() { return get(/databases/$(database)/documents/conversations/$(convId)).data; }
+        allow read: if inChat(chat()) || isAdmin();
+        // Sent as yourself.
+        allow create: if inChat(chat()) && !isActivelyBanned()
+          && request.resource.data.senderId == request.auth.uid;
+        // Reactions and "seen" by either person; the text only by its sender.
+        allow update: if inChat(chat()) && !isActivelyBanned()
+          && request.resource.data.senderId == resource.data.senderId
+          && (resource.data.senderId == request.auth.uid
+              || changed().hasOnly(['reactions']));
+        allow delete: if (inChat(chat()) && resource.data.senderId == request.auth.uid) || isAdmin();
       }
     }
+
+    // ── Reviews: only for a real purchase, once ─────────────────────────
     match /reviews/{reviewId} {
-      allow read: if true;
-      allow create: if request.auth != null && !isActivelyBanned();
-      allow update, delete: if request.auth != null && (request.auth.uid == resource.data.reviewerId || isAdmin());
+      allow read: if signedIn();
+      // The review's id is the sale record's id (deals/{id}), and only that
+      // sale's buyer may write it, about that sale's seller.
+      allow create: if isVerifiedSlsu() && !isActivelyBanned()
+        && request.resource.data.reviewerId == request.auth.uid
+        && exists(/databases/$(database)/documents/deals/$(reviewId))
+        && get(/databases/$(database)/documents/deals/$(reviewId)).data.buyerId == request.auth.uid
+        && get(/databases/$(database)/documents/deals/$(reviewId)).data.sellerId == request.resource.data.sellerId
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5;
+      allow update: if signedIn()
+        && request.auth.uid == resource.data.reviewerId
+        && !changed().hasAny(['reviewerId', 'sellerId', 'dealId'])
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5;
+      allow delete: if signedIn() && (request.auth.uid == resource.data.reviewerId || isAdmin());
+      allow update: if isAdmin();
+    }
+
+    // School year (Admin Panel → Users): written only by the server
+    // (startSchoolYear / undoSchoolYear); admins can read it.
+    match /config/{docId} {
+      allow read: if isAdmin();
     }
     // Settings → Send Feedback: anyone signed in can send their own; only
     // admins read or manage it (Admin Panel → Insights).
     match /feedback/{feedbackId} {
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
       allow read, update, delete: if isAdmin();
     }
     // Sales records, written by the server when a seller marks an item sold
     // to a buyer (that's what lets the buyer rate them). Read-only.
     match /deals/{dealId} {
-      allow read: if request.auth != null
+      allow read: if signedIn()
         && (resource.data.buyerId == request.auth.uid || resource.data.sellerId == request.auth.uid || isAdmin());
     }
     // How fast each person answers messages; written only by the server.
     match /replyStats/{userId} {
-      allow read: if request.auth != null;
+      allow read: if signedIn();
     }
     // "Active now": each user refreshes only their own entry.
     match /presence/{userId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == userId;
     }
     match /reports/{reportId} {
-      allow create: if request.auth != null;
+      allow create: if signedIn() && request.resource.data.reporterId == request.auth.uid;
       allow read, update, delete: if isAdmin();
     }
     match /wishlists/{userId}/items/{itemId} {
-      allow read, write: if request.auth.uid == userId;
+      allow read, write: if signedIn() && request.auth.uid == userId;
     }
   }
 }

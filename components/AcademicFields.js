@@ -7,7 +7,9 @@ import { useTheme } from '../context/ThemeContext';
 
 // Course + year level pickers as tappable chips (used on Sign Up and in
 // Edit Profile). Faculty pick "Faculty" as their year level.
-export default function AcademicFields({ course, onCourse, yearLevel, onYearLevel, showYear = true, labelStyle }) {
+// withAlumni: also offer "Alumni" (the school-year prompt, and graduates
+// editing their profile).
+export default function AcademicFields({ course, onCourse, yearLevel, onYearLevel, showYear = true, withAlumni = false, labelStyle }) {
   const { styles } = useTheme(createStyles);
   const fullName = courseName(course);
 
@@ -37,13 +39,13 @@ export default function AcademicFields({ course, onCourse, yearLevel, onYearLeve
       {showYear && (
         <>
           <Text style={labelStyle}>Year Level</Text>
-          <View style={styles.row}>
-            {YEAR_LEVELS.map((y) => {
+          <View style={withAlumni ? styles.wrap : styles.row}>
+            {(withAlumni ? [...YEAR_LEVELS, 'alumni'] : YEAR_LEVELS).map((y) => {
               const on = String(yearLevel) === String(y);
               return (
                 <TouchableOpacity
                   key={y}
-                  style={[styles.chip, styles.yearChip, on && styles.chipOn]}
+                  style={[styles.chip, !withAlumni && styles.yearChip, on && styles.chipOn]}
                   activeOpacity={0.8}
                   onPress={() => { tick(); onYearLevel(y); }}
                   accessibilityRole="radio"

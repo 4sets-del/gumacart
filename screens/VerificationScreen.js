@@ -5,7 +5,7 @@ import {
 import KeyboardScrollView from '../components/KeyboardScrollView';
 import { Alert } from '../components/AppAlert';
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { doc, updateDoc, serverTimestamp, getDoc } from "firebase/firestore";
+import { doc, updateDoc, setDoc, serverTimestamp, getDoc, deleteField } from "firebase/firestore";
 import * as ImagePicker from "expo-image-picker";
 import { pickFromGallery } from "../utils/pickFromGallery";
 import { auth, db } from "../firebaseConfig";
@@ -88,15 +88,18 @@ export default function VerificationScreen({ navigation }) {
       const filename = `verifications/${user.uid}/student-id.jpg`;
       // Larger limit so the text on the ID stays readable for admins.
       const idPhotoUrl = await uploadFile(idPhoto, filename, { maxSize: 1800, quality: 0.8 });
+      // ID number and photo are private (only the owner and admins can read
+      // users/{uid}/private/verification); the profile only shows the status.
+      await setDoc(doc(db, "users", user.uid, "private", "verification"), {
+        schoolEmail: (user.email || "").toLowerCase(),
+        studentId: studentId.trim(),
+        idPhotoUrl,
+        status: "pending",
+        submittedAt: serverTimestamp(),
+      });
       await updateDoc(doc(db, "users", user.uid), {
-        verification: {
-          schoolEmail: (user.email || "").toLowerCase(),
-          studentId: studentId.trim(),
-          idPhotoUrl,
-          status: "pending",
-          submittedAt: serverTimestamp(),
-        },
         verificationStatus: "pending",
+        verification: deleteField(), // older versions kept it on the profile
       });
       Alert.alert("Submitted!", "Your verification is being reviewed. You'll be notified once approved. This usually takes 1-2 days.", [
         { text: "OK", onPress: () => navigation.goBack() },

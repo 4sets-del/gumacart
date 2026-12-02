@@ -9,6 +9,8 @@ const isExpoGo = Constants.appOwnership === 'expo' || Platform.OS === 'web';
 
 let Notifications = null;
 
+const pushDoc = (userId) => doc(db, 'users', userId, 'private', 'push');
+
 // The chat on screen (set by ChatScreen while it's focused). Its new
 // messages are already visible, so they don't also pop up as notifications.
 let activeConversationId = null;
@@ -109,11 +111,8 @@ export async function registerForPushNotifications(userId) {
 
     debugAlert('Got token: ' + token);
 
-    await setDoc(
-      doc(db, 'users', userId),
-      { pushTokens: arrayUnion(token) },
-      { merge: true }
-    );
+    // Kept private (users/{uid}/private/push: only the owner and admins).
+    await setDoc(pushDoc(userId), { pushTokens: arrayUnion(token) }, { merge: true });
 
     // The phone's own Firebase token, paired with its Expo token
     // (fcmFor[expoToken] = fcmToken). For paired phones the server sends
@@ -126,7 +125,7 @@ export async function registerForPushNotifications(userId) {
         const { data: fcmToken } = await Notifications.getDevicePushTokenAsync();
         if (fcmToken) {
           currentFcmToken = fcmToken;
-          await setDoc(doc(db, 'users', userId), { fcmFor: { [token]: fcmToken } }, { merge: true });
+          await setDoc(pushDoc(userId), { fcmFor: { [token]: fcmToken } }, { merge: true });
         }
       } catch (e) {
         debugAlert('FCM token error: ' + (e?.message || e));
@@ -149,10 +148,14 @@ export async function unregisterPushToken(userId) {
   if (!userId || !currentToken) return;
   try {
     // fcmTokens: the older, unpaired list, cleaned up too.
-    await updateDoc(
-      doc(db, 'users', userId),
+    const remove = [
       'pushTokens', arrayRemove(currentToken),
       new FieldPath('fcmFor', currentToken), deleteField(),
+    ];
+    await updateDoc(pushDoc(userId), ...remove).catch(() => {});
+    // Older versions kept them on the profile; clean those up too.
+    await updateDoc(
+      doc(db, 'users', userId), ...remove,
       ...(currentFcmToken ? ['fcmTokens', arrayRemove(currentFcmToken)] : []),
     );
   } catch (e) {

@@ -6,7 +6,7 @@ import { Alert } from '../components/AppAlert';
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   collection, getDocs, query, orderBy, where, limit, startAfter, getCountFromServer,
-  doc, updateDoc, deleteDoc, serverTimestamp, getDoc, addDoc, increment,
+  doc, updateDoc, deleteDoc, serverTimestamp, getDoc, setDoc, addDoc, increment,
 } from "firebase/firestore";
 import { auth, db, functions } from "../firebaseConfig";
 import { httpsCallable } from "firebase/functions";
@@ -15,6 +15,7 @@ import ScreenHeader from "../components/ScreenHeader";
 import { COLORS, RADIUS, SHADOWS, FONTS } from "../constants/theme";
 import Sheet, { SheetOption, SheetChoice } from "../components/Sheet";
 import AdminInsights from "../components/AdminInsights";
+import SchoolYearCard from "../components/SchoolYearCard";
 import MessageReportCard from "../components/MessageReportCard";
 import { messageSummary } from "../utils/reportMessage";
 import { useTheme } from '../context/ThemeContext';
@@ -116,7 +117,19 @@ export default function AdminPanelScreen({ navigation, route }) {
   const loadVerifications = async () => {
     try {
       const snap = await getDocs(query(collection(db, "users"), where("verificationStatus", "in", ["pending", "verified", "rejected"])));
-      setVerifications(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      // ID number and photo are in users/{uid}/private/verification (only
+      // the owner and admins can read it); older accounts kept them on the
+      // profile itself.
+      const list = await Promise.all(snap.docs.map(async (d) => {
+        const data = d.data();
+        let verification = data.verification || null;
+        try {
+          const p = await getDoc(doc(db, "users", d.id, "private", "verification"));
+          if (p.exists()) verification = p.data();
+        } catch (e) {}
+        return { id: d.id, ...data, verification };
+      }));
+      setVerifications(list);
     } catch (e) {}
   };
 
@@ -391,12 +404,10 @@ export default function AdminPanelScreen({ navigation, route }) {
       { text: "Cancel", style: "cancel" },
       { text: "Approve", onPress: async () => {
         try {
-          await updateDoc(doc(db, "users", userId), {
-            verificationStatus: "verified",
-            "verification.status": "approved",
-            "verification.reviewedAt": serverTimestamp(),
-            "verification.reviewedBy": auth.currentUser.uid,
-          });
+          await updateDoc(doc(db, "users", userId), { verificationStatus: "verified" });
+          await setDoc(doc(db, "users", userId, "private", "verification"), {
+            status: "approved", reviewedAt: serverTimestamp(), reviewedBy: auth.currentUser.uid,
+          }, { merge: true });
           await loadVerifications();
         } catch (e) { Alert.alert("Error", "Failed to approve."); }
       }},
@@ -425,14 +436,10 @@ export default function AdminPanelScreen({ navigation, route }) {
     setPendingReason(null);
     setRejectUserId(null);
     try {
-      await updateDoc(doc(db, "users", userId), {
-        verificationStatus: "rejected",
-        rejectionReason: reason,
-        "verification.status": "rejected",
-        "verification.reason": reason,
-        "verification.reviewedAt": serverTimestamp(),
-        "verification.reviewedBy": auth.currentUser.uid,
-      });
+      await updateDoc(doc(db, "users", userId), { verificationStatus: "rejected", rejectionReason: reason });
+      await setDoc(doc(db, "users", userId, "private", "verification"), {
+        status: "rejected", reason, reviewedAt: serverTimestamp(), reviewedBy: auth.currentUser.uid,
+      }, { merge: true });
       await loadVerifications();
       Alert.alert("Rejected", "The student has been notified with the reason.");
     } catch (e) { Alert.alert("Error", "Failed to reject."); }
@@ -981,6 +988,7 @@ export default function AdminPanelScreen({ navigation, route }) {
 
         {activeTab === "users" && (
           <View style={styles.tabContent}>
+            <SchoolYearCard />
             {users.length === 0 ? (loadingUsers ? null : <EmptyState icon="people-outline" text="No users yet" />) : (
               users.map((u) => (
                 <View key={u.id} style={styles.card}>

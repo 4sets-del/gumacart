@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { View, StyleSheet, Platform, Animated } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme, useNavigation, getPathFromState } from '@react-navigation/native';
 import { navigationRef } from './navigationRef';
+import YearConfirmSheet from '../components/YearConfirmSheet';
 import { DesktopNav, inColumn, AuthFrame, ChatInMessages } from './DesktopShell';
 import { IS_DESKTOP, COLUMN_WIDTH } from '../utils/layout';
 import { createStackNavigator, TransitionPresets, CardStyleInterpolators } from '@react-navigation/stack';
@@ -241,6 +242,8 @@ function MainTabs() {
         />
         <Tab.Screen name="Profile"    component={DESKTOP.Profile} />
       </Tab.Navigator>
+      {/* New school year: confirm (or correct) your year level once. */}
+      <YearConfirmSheet />
       <PostTypeSheet
         visible={postSheet}
         profile={userProfile}
