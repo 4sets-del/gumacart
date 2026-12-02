@@ -408,27 +408,6 @@ exports.onUserDocUpdate = functions
       }
     }
 
-    const prevF = before.facultyRequest;
-    const nextF = after.facultyRequest;
-    if (prevF !== nextF) {
-      if (nextF === "approved") {
-        await notifyUser(context.params.userId, {
-          storeType: "sold",
-          styleKey: "verified",
-          title: "Faculty status approved",
-          body: "You're now a verified faculty member on SLSU-GumaCart.",
-          data: { nav: "self" },
-        });
-      } else if (nextF === "rejected") {
-        await notifyUser(context.params.userId, {
-          storeType: "system",
-          styleKey: "rejected",
-          title: "Faculty request declined",
-          body: "Your faculty request was not approved. You can request again from your profile.",
-          data: { nav: "self" },
-        });
-      }
-    }
     return null;
   });
 

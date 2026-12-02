@@ -177,7 +177,7 @@ Each feature below is described as **What it's for → How it works → How it's
 
 **How it works.**
 
-1. Sign Up asks for course, year level (1st–4th, or **Faculty** for teachers and staff), name, email and password. Students and faculty are the same kind of account; age and address are not collected.
+1. Sign Up asks for course, year level (1st–4th, or **Faculty** for teachers and staff), name, email and password. Students and faculty are the same kind of account; age and address are not collected. Signing up requires ticking **"I have read and agree to the Terms and Conditions and Privacy Policy"**; new passwords need 8+ characters with letters and numbers.
 2. The email must end exactly with **`@slsu.edu.ph`** (capitals and surrounding spaces are ignored). While typing, the hint under the field turns red for a wrong email and a green ✓ appears for a right one; tapping Sign Up with a wrong email shows "SLSU email required".
 3. Firebase sends a **verification link** to that inbox; the app stays on the "Verify your email" screen until it's clicked. This proves the person really owns that SLSU mailbox — typing an address isn't enough.
 4. Accounts that aren't SLSU (e.g. created before the rule) see only the **"SLSU email required"** screen with a logout button. Since 2026-10-29 this applies to **everyone, admins included**.
@@ -193,22 +193,22 @@ Each feature below is described as **What it's for → How it works → How it's
 
 ### 5.2 SLSU ID verification
 
-**What it's for.** A second layer of trust for people who **hand items to others**. Anyone with an SLSU email can post a "Looking For" request, but selling, bartering and donating require a verified student ID.
+**What it's for.** A second layer of trust for people who **hand items to others**. Anyone with an SLSU email can post a "Looking For" request, but selling, bartering and donating require a verified SLSU ID.
 
 **How it works.**
 
 1. In **Verification**, the user enters their SLSU ID number (student or employee) and uploads a photo of the ID (camera or gallery).
 2. An admin reviews it in the Admin Panel and approves or rejects it (with a reason).
-3. They get a notification ("✅ You're verified!" or "⚠️ Verification not approved"), and the For Sale / Barter / Donate options unlock in the post picker (locked types show a 🔒 and "Needs a verified student ID").
+3. They get a notification ("✅ You're verified!" or "⚠️ Verification not approved"), and the For Sale / Barter / Donate options unlock in the post picker (locked types show a 🔒 and "Needs a verified SLSU ID").
 4. Faculty verify the same way with their employee ID; their profile shows "BIT-CPT · Faculty" and everyone verified gets the **Verified SLSU Member** badge.
 
-**How it's built.** `screens/VerificationScreen.js`, `components/PostTypeSheet.js`, `canPostType()` / `isVerifiedPoster()` in `constants/school.js` (admins are exempt from ID verification), admin actions in `screens/AdminPanelScreen.js`, notifications from `onUserDocUpdate` in `functions/index.js`. ID photos are stored under `verifications/`.
+**How it's built.** `screens/VerificationScreen.js`, `components/PostTypeSheet.js`, `canPostType()` / `isVerifiedPoster()` in `constants/school.js` (admin accounts don't post at all), admin actions in `screens/AdminPanelScreen.js`, notifications from `onUserDocUpdate` in `functions/index.js`. ID photos are stored under `verifications/` and the ID number in `users/{uid}/private/verification` (owner and admins only).
 
 ### 5.3 Listings
 
 **What it's for.** The core of the marketplace: posting items, requests and services.
 
-**Listing types.** **For Sale**, **Looking For** (a request, with an optional budget), **Barter**, **Donate**.
+**Listing types.** **For Sale**, **Looking For** (a request, with an optional budget), **Barter**, **Donate**. Every card shows its type as a tag: FOR SALE, LOOKING FOR, BARTER, FREE. Donated items must be free, and items received as donations may not be resold or bartered (Terms §4; reportable as "Reselling a donated item").
 **Categories.** Food & Drinks, Clothes & Fashion, Academic, Electronics, Personal Belongings, Crafts & Handmade, Services, Others.
 
 #### Creating and editing (`screens/CreateListingScreen.js`)
@@ -216,7 +216,7 @@ Each feature below is described as **What it's for → How it works → How it's
 - **Photos and videos, no limit on how many.** Add from the camera ("Take Photo", "Record Video") or the gallery (photos and videos together). Videos come first in the row; the **first photo is the Cover** — the thumbnail used on cards, in search, share cards and link previews. At least one photo is required.
 - **Gallery shows all albums.** Android's newer photo picker only lists a few albums, so photos saved by Messenger or Facebook were hard to find. `utils/pickFromGallery.js` opens the phone's full picker instead (every folder, plus Gallery/Google Photos).
 - **Fields:** title (80 chars), description (500), price or budget (digits only, up to **₱1,000,000**, `MAX_PRICE` in `constants/listings.js`), quantity (1–99), category, condition (optional for food and donations), meet-up spot (Library, Main Gate, Admin Office, Dormitory, or Other).
-- **No phone numbers.** Contact happens in chat only (older listings had their numbers removed by `scripts/remove-phone-numbers.js`).
+- **No phone numbers.** Contact happens in chat only.
 - **Live preview** of the card as it will appear, inline field errors, and **drafts** saved automatically on the phone.
 - **Uploading.** Photos are compressed (max 1280 px, JPEG) and uploaded **three at a time** (`mapLimit` in `utils/upload.js`) so many photos don't run a phone out of memory; videos upload one at a time, uncompressed; a progress counter shows "3 / 12".
 
@@ -288,7 +288,7 @@ Deleting a listing (by the seller, an admin, or account deletion) also deletes i
 
 - **Reserve for a buyer** — marks the item reserved for one person; others see "Reserved", the buyer is notified. After **2 days** the seller is reminded; after **4 days** it's released automatically (`checkReservations`, every 6 hours).
 - **Mark sold** — to a specific buyer (from the listing or chat). This writes a **sale record** (`deals/{id}`) on the server and sends the buyer "⭐ How was your purchase?".
-- **Stock** — a quantity above 1 sells "one at a time": each sale reduces the stock and creates its own sale record.
+- **Stock** — with more than one in stock, marking sold asks **how many** (− / +, capped at the stock); the stock drops by that many and the listing is sold at 0. One sale record (quantity and total) and one rating request per sale. Buyers say how many they want when they tap Message Seller (the chat card shows "Wants N"), and the seller's − / + starts at that number.
 - **My Listings** — your listings by status (pending, active, sold, expired, rejected).
 
 ### 5.8 Ratings and reviews (per purchase)
@@ -374,7 +374,7 @@ Admin accounts are **moderation-only**: they open straight into the Admin Panel 
 
 ### 5.13 Profiles, settings and the rest of the app
 
-- **Profiles** (`ProfileScreen`, `SellerProfileScreen`): photo, name, course and year ("BIT-CPT · 3rd Year"), badges (verified / faculty), rating breakdown, reviews, active and sold listings, reply time.
+- **Profiles** (`ProfileScreen`, `SellerProfileScreen`): photo, name, course and year ("BIT-CPT · 3rd Year"), badge ("Verified SLSU Member"; faculty show "· Faculty"), rating breakdown, reviews, active and sold listings, reply time.
 - **Settings** (`SettingsScreen`): edit profile (name up to 40 chars, course and year level, photo), notification switches, theme (**System / Light / Dark**), app tour, feedback, privacy policy, terms, about, logout, **delete account** (deletes everything — see `onAccountDeleted`).
 - **Dark mode** — every screen uses `useTheme()` colours (`constants/theme.js`, `context/ThemeContext.js`).
 - **App tour** — an interactive walkthrough of the Home screen (`components/CoachMark.js`), shown once and available in Settings.
@@ -567,7 +567,6 @@ npx expo export --platform android   # the bundle builds
 | `scripts/demo-data.js <key.json> [--create \| --delete]` | Demo data: 8 student accounts (different courses and years) and 20 approved listings with photos (`scripts/demo/`, credits in `CREDITS.md`); everything is marked `demo: true` |
 | `scripts/reset-data.js <key.json> [--keep email] [--apply]` | Fresh start: previews, then deletes every old account and listing (with chats, reviews, reports, files), keeping the admin account and the demo data |
 | `scripts/demo-chat.js <key.json> <demo> <you@slsu.edu.ph> <action>` | Plays a demo student during a live demo: chat messages, typing, Seen, reactions, reserve / sold / price drop, approving your listing or student ID (real notifications) |
-| `scripts/remove-phone-numbers.js <key.json> [--apply]` | One-time: removed phone numbers from old listings |
 
 Scripts that take `<key.json>` need a Firebase **service-account key** (Firebase console → Project settings → Service accounts). **Keep it outside the project, never commit it, and delete it after use** — it gives full access to the project.
 

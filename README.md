@@ -43,7 +43,7 @@ firestore.rules        Firestore security rules
 firestore.indexes.json Composite / collection-group indexes
 storage.rules          Storage security rules
 scripts/               export-privacy.js (writes PRIVACY.md), logo.png, make-icons.sh,
-                       make-avatars.sh, remove-phone-numbers.js,
+                       make-avatars.sh,
                        check-push.js (read-only: who gets direct pushes),
                        delete-non-slsu.js (removes non-SLSU accounts)
                        demo-data.js (demo students + listings, photos in demo/),
