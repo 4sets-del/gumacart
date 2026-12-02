@@ -22,6 +22,7 @@ export default function SignupScreen({ navigation }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [agreed, setAgreed] = useState(false); // Terms and Privacy checkbox
   const [loading, setLoading] = useState(false);
   const [course, setCourse] = useState(null);
   const [yearLevel, setYearLevel] = useState(null);
@@ -47,6 +48,10 @@ export default function SignupScreen({ navigation }) {
     }
     if (!isSchoolEmail(email)) {
       Alert.alert('SLSU email required', `GumaCart is only for the SLSU community. Please sign up with your institutional email ending in @${SCHOOL_DOMAIN}.`);
+      return;
+    }
+    if (!agreed) {
+      Alert.alert('Terms and Privacy', 'Please read and agree to the Terms and Conditions and Privacy Policy first.');
       return;
     }
     if (passwordProblem(password)) {
@@ -170,19 +175,26 @@ export default function SignupScreen({ navigation }) {
               </TouchableOpacity>
             </View>
 
-            <GradientButton title="Sign Up" icon="person-add-outline" onPress={handleSignup} loading={loading} style={{ marginTop: 28 }} />
+            {/* Must be ticked before signing up (clear consent, not small print). */}
+            <TouchableOpacity
+              style={[styles.agreeBox, agreed && styles.agreeBoxOn]}
+              activeOpacity={0.8}
+              onPress={() => setAgreed((v) => !v)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: agreed }}
+              accessibilityLabel="I agree to the Terms and Conditions and Privacy Policy"
+            >
+              <Ionicons name={agreed ? 'checkbox' : 'square-outline'} size={24} color={agreed ? COLORS.primary : COLORS.textMuted} />
+              <Text style={styles.agreeText}>
+                I have read and agree to the{' '}
+                <Text style={styles.termsLink} onPress={() => navigation.navigate('Terms')}>Terms and Conditions</Text>
+                {' '}and{' '}
+                <Text style={styles.termsLink} onPress={() => navigation.navigate('Privacy')}>Privacy Policy</Text>.
+              </Text>
+            </TouchableOpacity>
 
-            <View style={styles.termsRow}>
-              <Text style={styles.terms}>By signing up, you agree to our </Text>
-              <TouchableOpacity onPress={() => navigation.navigate('Terms')}>
-                <Text style={styles.termsLink}>Terms and Conditions</Text>
-              </TouchableOpacity>
-              <Text style={styles.terms}> and </Text>
-              <TouchableOpacity onPress={() => navigation.navigate('Privacy')}>
-                <Text style={styles.termsLink}>Privacy Policy</Text>
-              </TouchableOpacity>
-              <Text style={styles.terms}>.</Text>
-            </View>
+            <GradientButton title="Sign Up" icon="person-add-outline" onPress={handleSignup} loading={loading} style={{ marginTop: 18, opacity: agreed ? 1 : 0.55 }} />
+
 
             <View style={styles.loginRow}>
               <Text style={styles.loginText}>Already have an account? </Text>
@@ -213,9 +225,10 @@ const createStyles = (COLORS) => StyleSheet.create({
   helpRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 8 },
   helpText: { flex: 1, fontSize: 12.5, lineHeight: 17, color: COLORS.textMuted },
   input: { flex: 1, fontSize: 15, color: COLORS.textPrimary, paddingVertical: 0 },
-  termsRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 16 },
-  terms: { fontSize: 12.5, color: COLORS.textMuted, lineHeight: 18 },
-  termsLink: { fontSize: 12.5, color: COLORS.primary, fontWeight: '700', lineHeight: 18 },
+  agreeBox: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 22, padding: 14, borderRadius: 14, borderWidth: 1.5, borderColor: COLORS.border, backgroundColor: COLORS.surfaceAlt },
+  agreeBoxOn: { borderColor: COLORS.primary, backgroundColor: COLORS.primaryPale },
+  agreeText: { flex: 1, fontSize: 14, color: COLORS.textPrimary, lineHeight: 20 },
+  termsLink: { fontSize: 14, color: COLORS.primary, fontWeight: '700', lineHeight: 20, textDecorationLine: 'underline' },
   loginRow: { flexDirection: 'row', justifyContent: 'center', marginTop: 20 },
   loginText: { fontSize: 14, color: COLORS.textSecondary },
   loginLink: { fontSize: 14, color: COLORS.primary, fontWeight: '700' },

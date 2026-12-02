@@ -41,8 +41,8 @@ export function categoryMeta(category) {
 }
 
 export const LISTING_TYPES = {
-  sell:   { label: 'For Sale', badge: null },
-  buy:    { label: 'Wanted',   badge: 'WANTED' },
+  sell:   { label: 'For Sale',    badge: 'FOR SALE' },
+  buy:    { label: 'Looking For', badge: 'LOOKING FOR' },
   barter: { label: 'Barter',   badge: 'BARTER' },
   donate: { label: 'Free',     badge: 'FREE' },
 };

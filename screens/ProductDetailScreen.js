@@ -171,7 +171,7 @@ export default function ProductDetailScreen({ route, navigation }) {
   };
 
 
-  const REPORT_REASONS = ["Spam or misleading", "Inappropriate content", "Scam or fraud", "Prohibited item", "Other"];
+  const REPORT_REASONS = ["Spam or misleading", "Inappropriate content", "Scam or fraud", "Prohibited item", "Reselling a donated item", "Other"];
 
   const openReport = () => {
     if (isOwner) return;

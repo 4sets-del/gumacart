@@ -22,39 +22,43 @@ const TERMS = [
     content: `All listings must:\n• Accurately describe the item being sold, bartered, or donated\n• Include a real photo of the actual item\n• Show the honest condition of the item (New, Like New, Good, Fair, Poor)\n• Be priced fairly and honestly\n\nListings found to be misleading or fraudulent will be removed and the account may be banned.`,
   },
   {
-    title: "4. Transactions and Meet-Ups",
+    title: "4. Donated Items",
+    content: `Donating means giving an item away for free:\n• Items listed as "Donate" must be given for free, with no payment, fees or "donations" asked in return\n• Items you received as a donation through SLSU-GumaCart may not be sold or bartered on SLSU-GumaCart. If you no longer need them, please donate them again\n\nListings that break this rule will be removed, and repeated violations may lead to account suspension. Users can report them with the reason "Reselling a donated item".`,
+  },
+  {
+    title: "5. Transactions and Meet-Ups",
     content: `SLSU-GumaCart facilitates connections between buyers and sellers but is NOT a party to any transaction. All transactions are between users directly.\n\n• Meet-ups are strongly recommended to be done on SLSU campus grounds during school hours for your safety\n• Always inspect an item before completing a transaction\n• SLSU-GumaCart is not responsible for any disputes, losses, or damages arising from transactions\n• Users are encouraged to rate sellers honestly after a transaction`,
   },
   {
-    title: "5. Prohibited Items",
+    title: "6. Prohibited Items",
     content: `The following items are strictly prohibited on SLSU-GumaCart:\n• Illegal drugs or drug paraphernalia\n• Weapons of any kind\n• Alcoholic beverages\n• Pirated or counterfeit goods (e.g. fake textbooks, copied software)\n• Stolen property\n• Adult or sexually explicit content\n• Live animals\n• Prescription medications\n\nViolators will be permanently banned and may be reported to SLSU administration.`,
   },
   {
-    title: "6. Verification",
+    title: "7. Verification",
     content: `SLSU-GumaCart offers an ID verification system that requires submission of a valid SLSU ID (student or employee). Verified accounts display an ✅ SLSU Verified badge.\n\nVerification:\n• Helps build trust between buyers and sellers\n• Does NOT guarantee the quality or legitimacy of listings\n• May be revoked if fraudulent documents are submitted\n\nSubmitting fake or altered IDs for verification is a violation that may be escalated to SLSU administration.`,
   },
   {
-    title: "7. Ratings and Reviews",
+    title: "8. Ratings and Reviews",
     content: `Users may rate and review sellers after a transaction. Reviews must be:\n• Honest and based on your actual experience\n• Free from offensive language or personal attacks\n• Not used to manipulate or extort sellers\n\nFalse or malicious reviews may be removed. Attempting to manipulate ratings is a violation of these terms.`,
   },
   {
-    title: "8. Privacy",
-    content: `SLSU-GumaCart collects the following information:\n• Name and email address (from registration)\n• Student ID photo (for verification purposes only)\n• Listing information and messages\n\nYour information is used solely to operate the app and will not be shared with third parties. Messages between users are stored to enable communication within the app.\n\nBy using SLSU-GumaCart, you consent to this data collection.`,
+    title: "9. Privacy",
+    content: `SLSU-GumaCart collects the following information:\n• Name and email address (from registration)\n• SLSU ID photo (for verification purposes only)\n• Listing information and messages\n\nYour information is used solely to operate the app and will not be shared with third parties. Messages between users are stored to enable communication within the app.\n\nBy using SLSU-GumaCart, you consent to this data collection.`,
   },
   {
-    title: "9. Account Suspension and Banning",
+    title: "10. Account Suspension and Banning",
     content: `SLSU-GumaCart administrators reserve the right to suspend or permanently ban any account that:\n• Violates these Terms and Conditions\n• Receives multiple legitimate complaints from other users\n• Is found to be fraudulent or misleading\n• Engages in harassment or abusive behavior\n\nBanned users may not create new accounts. Persistent violations may be reported to SLSU administration.`,
   },
   {
-    title: "10. Disclaimer of Liability",
+    title: "11. Disclaimer of Liability",
     content: `SLSU-GumaCart is a student marketplace platform and does not:\n• Guarantee the quality, safety, or legality of any listed item\n• Take responsibility for disputes between buyers and sellers\n• Provide buyer or seller protection\n• Verify the accuracy of listing descriptions\n\nUse this platform at your own risk. Always exercise caution when transacting with others, even within the SLSU community.`,
   },
   {
-    title: "11. Changes to Terms",
+    title: "12. Changes to Terms",
     content: `These Terms and Conditions may be updated from time to time to reflect changes in the app or SLSU policies. Continued use of the app after changes are made constitutes acceptance of the updated terms.\n\nUsers will be notified of major changes within the app.`,
   },
   {
-    title: "12. Contact",
+    title: "13. Contact",
     content: `If you have concerns, disputes, or want to report a violation, please contact the SLSU-GumaCart admin through the app or reach out to the SLSU administration office.\n\nFor scam reports or serious violations, please report directly to the SLSU Office of Student Affairs.`,
   },
 ];
@@ -77,7 +81,7 @@ export default function TermsScreen({ navigation }) {
           <Text style={styles.introTitle}>SLSU-GumaCart</Text>
           <Text style={styles.introSubtitle}>Terms and Conditions</Text>
           <View style={styles.introDatePill}>
-            <Text style={styles.introDate}>Effective: June 2025</Text>
+            <Text style={styles.introDate}>Effective: December 2026</Text>
           </View>
           <Text style={styles.introText}>
             Please read these terms carefully before using the SLSU-GumaCart marketplace. By creating an account or listing an item, you agree to be bound by these terms.
