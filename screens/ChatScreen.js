@@ -22,6 +22,7 @@ import Sheet, { SheetOption } from "../components/Sheet";
 import { VoiceRecorder, VoiceBubble } from "../components/VoiceMessage";
 import ZoomableImage from "../components/ZoomableImage";
 import { markSoldTo } from "../utils/sales";
+import QuantitySheet from "../components/QuantitySheet";
 import { dealWords } from "../constants/listings";
 import { usePresence } from "../utils/presence";
 import { dismissChatNotification, setActiveConversation } from "../utils/notifications";
@@ -448,25 +449,35 @@ export default function ChatScreen({ route, navigation }) {
   }, [activeListings, chatListings, user.uid]);
   const talkedAboutMine = myListings.filter((l) => chatListings.some((c) => c.id === l.id));
   const [soldPicker, setSoldPicker] = useState(false);
+  // Selling from the chat: with more than one in stock, − / + for how many
+  // they got; otherwise just a confirmation.
+  const [qtyListing, setQtyListing] = useState(null);
+  // How many the other person asked for (their latest card/message about it).
+  const requestedQty = (listingId) => {
+    const asked = messages.filter((m) => m.senderId === otherUserId && m.listingId === listingId && m.quantity > 1);
+    return asked.length ? asked[asked.length - 1].quantity : 1;
+  };
+  const finishSold = async (listing, qty) => {
+    const words = dealWords(listing.type);
+    try {
+      const r = await markSoldTo(listing, otherUserId, qty);
+      const what = r.sold > 1 ? `${r.sold} × "${listing.name}"` : `"${listing.name}"`;
+      await sendMessage({ type: "text", text: words.chat(listing.name).replace(`"${listing.name}"`, what) }, { withReply: false });
+    } catch (e) {
+      Alert.alert("Error", "Could not update the listing.");
+    }
+  };
   const confirmSold = (listing) => {
     setSoldPicker(false);
     const stock = Math.max(1, Number(listing.quantity) || 1);
+    if (stock > 1) { setQtyListing(listing); return; }
     const words = dealWords(listing.type);
     Alert.alert(
-      stock > 1 ? `${words.one}?` : `${words.mark}?`,
-      stock > 1
-        ? `One "${listing.name}" ${words.toWhom(otherUserName)} (${stock - 1} left after this). ${words.rateNote}`
-        : `"${listing.name}" will be marked ${words.toWhom(otherUserName)}. ${words.rateNote}`,
+      `${words.mark}?`,
+      `"${listing.name}" will be marked ${words.toWhom(otherUserName)}. ${words.rateNote}`,
       [
         { text: "Cancel", style: "cancel" },
-        { text: stock > 1 ? words.one : words.mark, icon: "bag-check", onPress: async () => {
-          try {
-            await markSoldTo(listing, otherUserId);
-            await sendMessage({ type: "text", text: words.chat(listing.name) }, { withReply: false });
-          } catch (e) {
-            Alert.alert("Error", "Could not update the listing.");
-          }
-        } },
+        { text: words.mark, icon: "bag-check", onPress: () => finishSold(listing, 1) },
       ],
     );
   };
@@ -584,6 +595,7 @@ export default function ChatScreen({ route, navigation }) {
                 <View style={styles.cardBody}>
                   <Text style={styles.cardName} numberOfLines={2}>{msg.listingName}</Text>
                   {msg.listingPrice ? <Text style={styles.cardPrice}>{msg.listingPrice}</Text> : null}
+                  {msg.quantity > 1 ? <Text style={styles.cardQty}>Wants {msg.quantity}</Text> : null}
                   <View style={styles.cardLink}>
                     <Text style={styles.cardLinkText}>View listing</Text>
                     <Ionicons name="chevron-forward" size={14} color={COLORS.primary} />
@@ -706,6 +718,18 @@ export default function ChatScreen({ route, navigation }) {
         </View>
       ) : null}
 
+      {qtyListing ? (
+        <QuantitySheet
+          visible
+          onClose={() => setQtyListing(null)}
+          title={`How many did ${otherUserName.split(" ")[0]} get?`}
+          max={Math.max(1, Number(qtyListing.quantity) || 1)}
+          initial={requestedQty(qtyListing.id)}
+          describe={(q) => `${q} × "${qtyListing.name}" ${dealWords(qtyListing.type).toWhom(otherUserName)} · ${Math.max(1, Number(qtyListing.quantity) || 1) - q} left after this. ${dealWords(qtyListing.type).rateNote}`}
+          confirmText={(q) => (q >= (Number(qtyListing.quantity) || 1) ? dealWords(qtyListing.type).mark : `${dealWords(qtyListing.type).done}: ${q}`)}
+          onConfirm={(q) => { const l = qtyListing; setQtyListing(null); finishSold(l, q); }}
+        />
+      ) : null}
       <Sheet visible={soldPicker} onClose={() => setSoldPicker(false)} title="Which item is it?" subtitle={`Done with ${otherUserName}`} icon="bag-check" footer={null}>
         {myListings.map((l) => (
           <SheetOption
@@ -1031,6 +1055,7 @@ const createStyles = (COLORS) => StyleSheet.create({
   cardImageEmpty: { alignItems: "center", justifyContent: "center" },
   cardBody: { paddingHorizontal: 12, paddingTop: 10, paddingBottom: 10 },
   cardName: { fontFamily: FONTS.heading, fontSize: 15, color: COLORS.textPrimary },
+  cardQty: { alignSelf: 'flex-start', marginTop: 4, fontSize: 12, fontWeight: '800', color: COLORS.warning, backgroundColor: COLORS.warningLight, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, overflow: 'hidden' },
   cardPrice: { fontSize: 15, fontWeight: "800", color: COLORS.primary, marginTop: 2 },
   cardLink: { flexDirection: "row", alignItems: "center", gap: 2, marginTop: 6 },
   cardLinkText: { fontSize: 13, fontWeight: "700", color: COLORS.primary },

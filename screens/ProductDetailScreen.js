@@ -37,6 +37,8 @@ import { IS_DESKTOP, NAV_HEIGHT } from "../utils/layout";
 import { getUserBasics } from "../utils/userCache";
 import { academicLabel } from "../constants/school";
 import { markInterested, getInterested } from "../utils/interest";
+import { markSoldTo } from "../utils/sales";
+import QuantitySheet from "../components/QuantitySheet";
 import { normalizeCategory, priceLabel, typeMeta, listingImage, listingShareUrl, dealWords } from "../constants/listings";
 import { useSellerRatings } from "../utils/sellerRatings";
 
@@ -275,10 +277,17 @@ export default function ProductDetailScreen({ route, navigation }) {
     ]);
   };
 
-  const handleMessageSeller = async () => {
+  // With more than one in stock, the buyer first says how many they want;
+  // the seller's "Mark as sold" then starts at that number.
+  const [askQty, setAskQty] = useState(false);
+  const handleMessageSeller = () => {
+    if (!isSold && stock > 1) setAskQty(true);
+    else startChat(1);
+  };
+  const startChat = async (qty = 1) => {
     const blockedReason = await messagingBlockedReason(product.sellerId, product.sellerName || "this seller");
     if (blockedReason) { Alert.alert("Can't send a message", blockedReason); return; }
-    markInterested(product);
+    markInterested(product, qty > 1 ? qty : undefined);
     try {
       const conversationId = await ensureConversation(currentUser, product.sellerId);
       const convoRef = doc(db, "conversations", conversationId);
@@ -290,7 +299,8 @@ export default function ProductDetailScreen({ route, navigation }) {
           senderId: currentUser.uid,
           senderName: currentUser.displayName,
           type: "listing",
-          text: INQUIRY_TEXT[product.type] || INQUIRY_TEXT.sell,
+          text: (INQUIRY_TEXT[product.type] || INQUIRY_TEXT.sell) + (qty > 1 ? ` I'd like ${qty}.` : ""),
+          ...(qty > 1 ? { quantity: qty } : {}),
           listingId: product.id,
           listingName: product.name || "",
           listingPrice: priceLabel(product).text,
@@ -298,7 +308,15 @@ export default function ProductDetailScreen({ route, navigation }) {
           listingType: product.type || "sell",
           createdAt: serverTimestamp(),
         });
-        await updateDoc(convoRef, { lastMessage: `🛍️ Interested in "${product.name}"`, lastMessageTime: serverTimestamp(), [`unreadCount.${product.sellerId}`]: increment(1) });
+        await updateDoc(convoRef, { lastMessage: `🛍️ Interested in ${qty > 1 ? `${qty} × ` : ""}"${product.name}"`, lastMessageTime: serverTimestamp(), [`unreadCount.${product.sellerId}`]: increment(1) });
+      } else if (qty > 1) {
+        // Already asked about it before: just say how many now.
+        await addDoc(msgsRef, {
+          senderId: currentUser.uid, senderName: currentUser.displayName, type: "text",
+          text: `I'd like ${qty} × "${product.name}" po.`, listingId: product.id, quantity: qty,
+          reactions: {}, createdAt: serverTimestamp(),
+        });
+        await updateDoc(convoRef, { lastMessage: `I'd like ${qty} × "${product.name}" po.`, lastMessageTime: serverTimestamp(), [`unreadCount.${product.sellerId}`]: increment(1) });
       }
       navigation.navigate("Chat", { conversationId, otherUserId: product.sellerId, otherUserName: product.sellerName, listingName: null });
     } catch (e) { Alert.alert("Error", "Could not start conversation."); }
@@ -344,6 +362,7 @@ export default function ProductDetailScreen({ route, navigation }) {
     const people = await Promise.all(ids.map(async (uid) => ({
       uid,
       interested: interestedIds.has(uid),
+      quantity: interested.find((p) => p.uid === uid)?.quantity || null, // how many they asked for
       ...(await getUserBasics(uid)),
     })));
     setBuyerOptions(people);
@@ -385,18 +404,18 @@ export default function ProductDetailScreen({ route, navigation }) {
     }
   };
 
-  // Sell one unit of a multi-quantity listing; the last one marks it sold.
-  const sellOne = async (buyerId) => {
-    if (stock <= 1) return setSoldStatus(true, buyerId);
+  // Sell some of the stock to a buyer (− / + when there's more than one);
+  // selling all of it marks the listing sold.
+  const [qtyFor, setQtyFor] = useState(undefined); // buyer id (or null) while the − / + sheet is open
+  const sell = async (buyerId, qty = 1) => {
     setMarking(true);
     try {
-      await updateDoc(doc(db, "listings", product.id), {
-        quantity: stock - 1,
-        lastSaleTo: buyerId,
-        lastSaleAt: serverTimestamp(),
-      });
-      setProduct((p) => ({ ...p, quantity: stock - 1 }));
-      Alert.alert(words.one, `${stock - 1} left.${buyerId ? ` ${words.rateNote}` : ""}`);
+      const r = await markSoldTo(product, buyerId, qty);
+      setProduct((p) => (r.soldOut ? { ...p, status: "sold", reserved: false, reservedFor: null } : { ...p, quantity: r.left }));
+      Alert.alert(
+        r.soldOut ? `Marked as ${words.done.toLowerCase()}` : `${words.done}: ${r.sold}`,
+        `${r.soldOut ? "" : `${r.left} left. `}${buyerId ? words.rateNote : ""}`.trim() || "Done.",
+      );
     } catch (e) {
       Alert.alert("Error", "Failed to update.");
     } finally {
@@ -407,8 +426,10 @@ export default function ProductDetailScreen({ route, navigation }) {
   const chooseBuyer = (buyerId) => {
     setBuyerPickerVisible(false);
     if (pickerMode === "reserve") setReservation(true, buyerId);
-    else sellOne(buyerId);
+    else if (stock > 1) setQtyFor(buyerId);
+    else sell(buyerId, 1);
   };
+  const qtyBuyerName = buyerOptions.find((b) => b.uid === qtyFor)?.name || "someone";
 
   const handleDelete = async () => {
     Alert.alert("Delete Listing", "Permanently delete this listing?", [
@@ -729,7 +750,7 @@ export default function ProductDetailScreen({ route, navigation }) {
             </TouchableOpacity>
           )}
           <TouchableOpacity style={[styles.primaryBtn, isSold && styles.markActiveBtn, (marking || deleting) && { opacity: 0.6 }]} activeOpacity={0.85} onPress={handleMarkSold} disabled={marking || deleting}>
-            <Text style={styles.primaryBtnText}>{marking ? "Updating..." : isSold ? "Mark as Active" : stock > 1 ? `${words.one} (${stock} left)` : words.mark}</Text>
+            <Text style={styles.primaryBtnText}>{marking ? "Updating..." : isSold ? "Mark as Active" : stock > 1 ? `${words.mark} (${stock} left)` : words.mark}</Text>
           </TouchableOpacity>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Delete listing" style={[styles.deleteIconBtn, deleting && { opacity: 0.6 }]} activeOpacity={0.8} onPress={handleDelete} disabled={deleting || marking}>
             <Ionicons name="trash-outline" size={21} color={COLORS.error} />
@@ -757,6 +778,31 @@ export default function ProductDetailScreen({ route, navigation }) {
           )}
         </View>
       )}
+
+      {/* Buyer: how many do you want? (more than one in stock) */}
+      <QuantitySheet
+        visible={askQty}
+        onClose={() => setAskQty(false)}
+        title="How many do you want?"
+        max={stock}
+        icon="chatbubble-ellipses"
+        allNote={false}
+        describe={(q) => `You'll message ${product.sellerName?.split(" ")[0] || "the seller"} about ${q} × "${product.name}". You'll agree and pay when you meet.`}
+        confirmText="Message Seller"
+        onConfirm={(q) => { setAskQty(false); startChat(q); }}
+      />
+
+      {/* More than one in stock: how many did they get? */}
+      <QuantitySheet
+        visible={qtyFor !== undefined}
+        initial={buyerOptions.find((b) => b.uid === qtyFor)?.quantity || 1}
+        onClose={() => setQtyFor(undefined)}
+        title={qtyFor ? `How many did ${qtyBuyerName.split(" ")[0]} get?` : "How many?"}
+        max={stock}
+        describe={(q) => `${q} × "${product.name}" ${qtyFor ? words.toWhom(qtyBuyerName) : ""} · ${stock - q} left after this`}
+        confirmText={(q) => (q >= stock ? words.mark : `${words.done}: ${q}`)}
+        onConfirm={(q) => { const b = qtyFor; setQtyFor(undefined); sell(b ?? null, q); }}
+      />
 
       {/* Mark as sold / found / exchanged / given → with whom? */}
       <Sheet

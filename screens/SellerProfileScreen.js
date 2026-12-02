@@ -273,6 +273,7 @@ export default function SellerProfileScreen({ route, navigation }) {
         dealType: ratingDeal.type || "sell",
         listingId: ratingDeal.listingId || null,
         listingName: ratingDeal.listingName || null,
+        quantity: ratingDeal.quantity || 1,
         listingImage: ratingDeal.listingImage || null,
       });
       setShowRatingModal(false); setMyRating(0); setMyReview(""); setRatingDeal(null); setReviewPhotos([]);
@@ -475,7 +476,7 @@ export default function SellerProfileScreen({ route, navigation }) {
                 {review.listingName ? (
                   <View style={styles.reviewItem}>
                     {review.listingImage ? <Image source={{ uri: review.listingImage }} style={styles.reviewItemImg} /> : <Ionicons name="bag-handle-outline" size={14} color={COLORS.textMuted} />}
-                    <Text style={styles.reviewItemText} numberOfLines={1}>{dealWords(review.dealType).review}: {review.listingName}</Text>
+                    <Text style={styles.reviewItemText} numberOfLines={1}>{dealWords(review.dealType).review}: {review.quantity > 1 ? `${review.quantity} × ` : ""}{review.listingName}</Text>
                   </View>
                 ) : null}
                 {review.comment ? <Text style={styles.reviewComment}>{review.comment}</Text> : null}
@@ -573,7 +574,7 @@ export default function SellerProfileScreen({ route, navigation }) {
           ) : (
             <View style={[styles.reviewItem, styles.dealSingle]}>
               {ratingDeal.listingImage ? <Image source={{ uri: ratingDeal.listingImage }} style={styles.reviewItemImg} /> : null}
-              <Text style={styles.reviewItemText} numberOfLines={1}>{dealWords(ratingDeal.type).review}: {ratingDeal.listingName || "Item"}</Text>
+              <Text style={styles.reviewItemText} numberOfLines={1}>{dealWords(ratingDeal.type).review}: {ratingDeal.quantity > 1 ? `${ratingDeal.quantity} × ` : ""}{ratingDeal.listingName || "Item"}</Text>
             </View>
           )
         ) : null}
