@@ -27,11 +27,14 @@ import { useBlocked, unblockUser } from "../utils/blocking";
 import ScreenHeader from "../components/ScreenHeader";
 import { RADIUS, SHADOWS, FONTS, GRADIENTS, colorForName } from "../constants/theme";
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 import { normalizeCourse, passwordProblem } from '../constants/school';
 
 
 export default function SettingsScreen({ navigation }) {
   const { COLORS, styles, mode, setMode } = useTheme(createStyles);
+  // Admin accounts only moderate: no course/year, ID verification, tour or blocking.
+  const isAdminAccount = useAuth().userProfile?.role === "admin";
   const [vibration, setVibration] = useState(hapticsEnabled());
   const user = auth.currentUser;
 
@@ -139,8 +142,8 @@ export default function SettingsScreen({ navigation }) {
 
   const handleSaveProfile = async () => {
     if (!name.trim()) { Alert.alert("Required", "Please enter your name."); return; }
-    if (!course) { Alert.alert("Course", "Please choose your course."); return; }
-    if (!yearLevel) { Alert.alert("Year level", "Please choose your year level (or Faculty)."); return; }
+    if (!isAdminAccount && !course) { Alert.alert("Course", "Please choose your course."); return; }
+    if (!isAdminAccount && !yearLevel) { Alert.alert("Year level", "Please choose your year level (or Faculty)."); return; }
     setSavingProfile(true);
     try {
       await updateProfile(user, { displayName: name.trim() });
@@ -236,8 +239,8 @@ export default function SettingsScreen({ navigation }) {
       <ScrollView showsVerticalScrollIndicator={false}>
         <Text style={styles.sectionLabel}>Account</Text>
         <View style={styles.card}>
-          <SettingRow icon="person" iconColor="#2563EB" label="Edit Profile" sub="Name, photo, course and year" onPress={openEditModal} />
-          {verificationStatus !== "verified" && (
+          <SettingRow icon="person" iconColor="#2563EB" label="Edit Profile" sub={isAdminAccount ? "Name and photo" : "Name, photo, course and year"} onPress={openEditModal} />
+          {verificationStatus !== "verified" && !isAdminAccount && (
             <SettingRow
               icon="school"
               iconColor="#16A34A"
@@ -246,8 +249,8 @@ export default function SettingsScreen({ navigation }) {
               onPress={() => navigation.navigate("Verification")}
             />
           )}
-          <SettingRow icon="lock-closed" iconColor="#7C3AED" label="Change Password" sub="Update your account password" onPress={() => setShowPasswordModal(true)} />
-          <SettingRow icon="ban" iconColor="#E11D48" label="Blocked users" sub={blocked.length ? `${blocked.length} blocked` : "No one blocked"} onPress={() => setShowBlocked(true)} isLast />
+          <SettingRow icon="lock-closed" iconColor="#7C3AED" label="Change Password" sub="Update your account password" onPress={() => setShowPasswordModal(true)} isLast={isAdminAccount} />
+          {isAdminAccount ? null : <SettingRow icon="ban" iconColor="#E11D48" label="Blocked users" sub={blocked.length ? `${blocked.length} blocked` : "No one blocked"} onPress={() => setShowBlocked(true)} isLast />}
         </View>
 
         <Text style={styles.sectionLabel}>Appearance</Text>
@@ -293,7 +296,7 @@ export default function SettingsScreen({ navigation }) {
         <View style={styles.card}>
           <SettingRow icon="document-text" iconColor="#0D9488" label="Terms and Conditions" onPress={() => navigation.navigate('Terms')} />
           <SettingRow icon="shield-checkmark" iconColor="#2563EB" label="Privacy Policy" sub="What we collect and how it's used" onPress={() => navigation.navigate('Privacy')} />
-          <SettingRow icon="help-circle" iconColor="#EA580C" label="App Tour" sub="Replay the guided tour of GumaCart's features" onPress={() => navigation.navigate("Main", { screen: "Home", params: { startTour: Date.now() } })} />
+          {isAdminAccount ? null : (<SettingRow icon="help-circle" iconColor="#EA580C" label="App Tour" sub="Replay the guided tour of GumaCart's features" onPress={() => navigation.navigate("Main", { screen: "Home", params: { startTour: Date.now() } })} />)}
           <SettingRow icon="chatbox-ellipses" iconColor="#7C3AED" label="Send Feedback" sub="Report a problem or suggest a feature" onPress={() => setShowFeedback(true)} />
           <SettingRow icon="information-circle" iconColor="#16A34A" label="About GumaCart" sub="Our story and the team behind the app" onPress={() => navigation.navigate('About')} isLast />
         </View>
@@ -370,6 +373,8 @@ export default function SettingsScreen({ navigation }) {
         <SheetSection title="Personal info" />
         <FormField label="Name" icon="person-outline" value={name} onChangeText={setName} placeholder="Your full name" maxLength={40} />
 
+        {isAdminAccount ? null : (
+          <>
         <SheetSection title="School" />
         <AcademicFields
           course={course}
@@ -379,6 +384,8 @@ export default function SettingsScreen({ navigation }) {
           withAlumni={yearLevel === "alumni"}
           labelStyle={styles.inputLabel}
         />
+          </>
+        )}
       </Sheet>
 
       <Sheet

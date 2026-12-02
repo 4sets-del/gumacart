@@ -82,15 +82,15 @@ export const MEETUP_SPOTS = ['Library', 'Main Gate', 'Admin Office', 'Dormitory'
 
 // Posting rules: anyone may post "Looking For" (a request; nobody receives
 // anything from it). Selling, bartering and donating hand items to other
-// students, so they need a verified SLSU ID (admins are exempt).
+// students, so they need a verified SLSU ID. Admin accounts don't post.
 export const OPEN_POST_TYPES = ['buy'];
 
 export function isVerifiedPoster(profile) {
-  return profile?.verificationStatus === 'verified' || profile?.role === 'admin';
+  return profile?.verificationStatus === 'verified';
 }
 
 export function canPostType(profile, type) {
-  if (isAlumni(profile)) return false; // graduates can't post new listings
+  if (isAlumni(profile) || profile?.role === 'admin') return false; // graduates and admin accounts don't post
   return OPEN_POST_TYPES.includes(type) || isVerifiedPoster(profile);
 }
 

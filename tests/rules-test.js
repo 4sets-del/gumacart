@@ -45,6 +45,7 @@ async function t(name, expect, fn) {
     await setDoc(doc(db, 'listings/L1'), { sellerId: 'alice', status: 'active', name: 'Calc', viewCount: 0, saveCount: 0 });
     await setDoc(doc(db, 'listings/P1'), { sellerId: 'alice', status: 'pending', name: 'New one' });
     await setDoc(doc(db, 'deals/D1'), { buyerId: 'bob', sellerId: 'alice', listingId: 'L1' });
+    await setDoc(doc(db, 'deals/D2'), { buyerId: 'admin', sellerId: 'alice', listingId: 'L1' });
     const st = ctx.storage();
     await uploadBytes(ref(st, 'verifications/alice/student-id.jpg'), new Uint8Array([1, 2, 3]), { contentType: 'image/jpeg' });
     await uploadBytes(ref(st, 'chats/alice_bob/photo.jpg'), new Uint8Array([1, 2, 3]), { contentType: 'image/jpeg' });
@@ -113,6 +114,11 @@ async function t(name, expect, fn) {
   await t('#9 view report proof photos', 'deny', () => getBytes(ref(S(eve), 'reports/eve_123.jpg')));
   await t('#9 upload report proof as someone else', 'deny', () => uploadBytes(ref(S(eve), 'reports/alice_999.jpg'), img, { contentType: 'image/jpeg' }));
   await t('#9 upload a non-image as ID photo', 'deny', () => uploadBytes(ref(S(bob), 'verifications/bob/x.exe'), img, { contentType: 'application/octet-stream' }));
+
+  console.log('\nAdmin accounts only moderate (should be BLOCKED)');
+  await t('admin posts a listing', 'deny', () => setDoc(doc(A(admin), 'listings/AD1'), { sellerId: 'admin', status: 'pending', type: 'buy' }));
+  await t('admin starts a chat', 'deny', () => setDoc(doc(A(admin), 'conversations/admin_alice'), { participants: ['admin', 'alice'] }));
+  await t('admin writes a review', 'deny', () => setDoc(doc(A(admin), 'reviews/D2'), { reviewerId: 'admin', sellerId: 'alice', rating: 5 }));
 
   console.log(`\n${pass} passed, ${fail} wrong`);
   await env.cleanup();

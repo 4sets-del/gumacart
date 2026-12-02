@@ -360,6 +360,8 @@ Letter avatars are pre-generated PNGs on Hosting (`hosting/avatars/<colour>/<let
 
 ### 5.12 Admin panel
 
+Admin accounts are **moderation-only**: they open straight into the Admin Panel (Notifications and Settings in its header) and can view listings and profiles from reports, but can't post, chat, save, buy or review (also enforced by the security rules).
+
 `screens/AdminPanelScreen.js` (admins have `role: "admin"` on their user document, set in the Firebase console; admins need an SLSU email too). Six tabs:
 
 - **Verify** — approve/reject SLSU IDs.

@@ -92,15 +92,15 @@ service cloud.firestore {
 
       // New listings are the poster's own and wait for admin approval.
       // Selling, bartering and donating need a verified SLSU ID; graduates
-      // (alumni) don't post.
+      // (alumni) and admin accounts don't post.
       allow create: if isVerifiedSlsu()
         && !isActivelyBanned()
         && request.resource.data.sellerId == request.auth.uid
         && request.resource.data.status == 'pending'
         && me().get('yearLevel', null) != 'alumni'
+        && me().role != 'admin' // admin accounts only moderate
         && (request.resource.data.get('type', 'sell') == 'buy'
-            || me().get('verificationStatus', null) == 'verified'
-            || me().role == 'admin');
+            || me().get('verificationStatus', null) == 'verified');
 
       allow update, delete: if isAdmin();
       allow delete: if signedIn() && request.auth.uid == resource.data.sellerId;
@@ -148,6 +148,7 @@ service cloud.firestore {
       // A chat's id is its two participants' ids, so nobody can create a
       // chat between other people.
       allow create: if isVerifiedSlsu() && !isActivelyBanned()
+        && me().role != 'admin'
         && inChat(request.resource.data)
         && request.resource.data.participants.size() == 2
         && (convId == request.resource.data.participants[0] + '_' + request.resource.data.participants[1]
@@ -177,6 +178,7 @@ service cloud.firestore {
       // The review's id is the sale record's id (deals/{id}), and only that
       // sale's buyer may write it, about that sale's seller.
       allow create: if isVerifiedSlsu() && !isActivelyBanned()
+        && me().role != 'admin'
         && request.resource.data.reviewerId == request.auth.uid
         && exists(/databases/$(database)/documents/deals/$(reviewId))
         && get(/databases/$(database)/documents/deals/$(reviewId)).data.buyerId == request.auth.uid

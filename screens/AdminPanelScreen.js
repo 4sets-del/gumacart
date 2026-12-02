@@ -590,10 +590,16 @@ export default function AdminPanelScreen({ navigation, route }) {
       <ScreenHeader
         title="Admin Panel"
         subtitle="SLSU-GumaCart"
-        onBack={() => { if (navigation.canGoBack()) navigation.goBack(); else navigation.navigate("Main", { screen: "Profile" }); }}
+        // Admin accounts open straight into this screen (it's their home):
+        // notifications and settings (theme, password, log out) are here.
         right={
-          <View style={styles.adminBadge}>
-            <Ionicons name="key" size={18} color={COLORS.primary} />
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <TouchableOpacity style={styles.adminBadge} onPress={() => navigation.navigate("Notifications")} accessibilityRole="button" accessibilityLabel="Notifications">
+              <Ionicons name="notifications-outline" size={19} color={COLORS.primary} />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.adminBadge} onPress={() => navigation.navigate("Settings")} accessibilityRole="button" accessibilityLabel="Settings">
+              <Ionicons name="settings-outline" size={19} color={COLORS.primary} />
+            </TouchableOpacity>
           </View>
         }
       />

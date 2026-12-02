@@ -32,7 +32,7 @@ function useCurrentRouteName() {
 
 // Top navigation bar: logo, search, main sections, saved, notifications,
 // Post and the profile. Replaces the bottom tabs on desktop.
-export function DesktopNav({ unread = 0 }) {
+export function DesktopNav({ unread = 0, admin = false }) {
   const { COLORS, styles } = useTheme(createStyles);
   const { user, userProfile } = useAuth();
   const current = useCurrentRouteName();
@@ -43,6 +43,33 @@ export function DesktopNav({ unread = 0 }) {
   const goTab = (screen) => go('Main', { screen });
   const search = () => go('Search', query.trim() ? { query: query.trim() } : undefined);
   const firstName = user?.displayName?.split(' ')[0] || 'Me';
+
+  // Admin accounts: just the Admin Panel, notifications and settings.
+  if (admin) {
+    return (
+      <LinearGradient colors={GRADIENTS.primaryDeep} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bar}>
+        <View style={styles.inner}>
+          <TouchableOpacity style={styles.brand} onPress={() => go('AdminPanel')} accessibilityRole="link" accessibilityLabel="Admin Panel">
+            <Image source={require('../assets/icon.png')} style={styles.logo} />
+            <Text style={styles.brandText}>SLSU-GumaCart · Admin</Text>
+          </TouchableOpacity>
+          <View style={styles.links}>
+            <TouchableOpacity style={[styles.link, current === 'AdminPanel' && styles.linkOn]} onPress={() => go('AdminPanel')} accessibilityRole="link">
+              <Ionicons name="key" size={18} color="#fff" />
+              <Text style={styles.linkText}>Admin Panel</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.iconBtn} onPress={() => go('Notifications')} accessibilityRole="link" accessibilityLabel="Notifications">
+              <Ionicons name={current === 'Notifications' ? 'notifications' : 'notifications-outline'} size={20} color="#fff" />
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.profile, current === 'Settings' && styles.linkOn]} onPress={() => go('Settings')} accessibilityRole="link" accessibilityLabel="Settings">
+              <View style={[styles.avatar, styles.avatarLetter]}><Text style={styles.avatarText}>{firstName[0]?.toUpperCase()}</Text></View>
+              <Text style={styles.linkText} numberOfLines={1}>{firstName}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </LinearGradient>
+    );
+  }
 
   return (
     <LinearGradient colors={GRADIENTS.primaryDeep} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bar}>

@@ -29,6 +29,7 @@ import { captureRef } from "react-native-view-shot";
 import * as Sharing from "expo-sharing";
 import ReportSheet from "../components/ReportSheet";
 import Sheet from "../components/Sheet";
+import { useAuth } from "../context/AuthContext";
 import { useTheme } from '../context/ThemeContext';
 import GradientButton from "../components/GradientButton";
 import StatusBarScrim from "../components/StatusBarScrim";
@@ -101,6 +102,9 @@ export default function ProductDetailScreen({ route, navigation }) {
   const [uploadingReport, setUploadingReport] = useState(false);
   const currentUser = auth.currentUser;
   const isOwner = currentUser?.uid === product.sellerId;
+  // Admin accounts only moderate: they view listings without buying,
+  // saving, messaging or reporting.
+  const viewerIsAdmin = useAuth().userProfile?.role === "admin" && !isOwner;
   // Deleted, or no longer visible to buyers (e.g. sent back for review).
   const unavailable = removed || (!isOwner && !["active", "sold", "reserved"].includes(product.status));
 
@@ -157,7 +161,7 @@ export default function ProductDetailScreen({ route, navigation }) {
     galleryRef.current?.scrollToIndex({ index, animated: true });
   };
 
-  useEffect(() => { recordView(product); }, [product.id, product.sellerId]);
+  useEffect(() => { if (!viewerIsAdmin) recordView(product); }, [product.id, product.sellerId, viewerIsAdmin]);
 
 
   const openFullscreen = (index) => {
@@ -468,7 +472,7 @@ export default function ProductDetailScreen({ route, navigation }) {
         </TouchableOpacity>
         <View style={{ flex: 1 }} />
         <View style={{ flexDirection: "row", gap: 8 }}>
-          {!isOwner && (
+          {!isOwner && !viewerIsAdmin && (
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Report listing" style={styles.headerBtn} activeOpacity={0.7} onPress={openReport}>
               <Ionicons name="flag-outline" size={18} color="#fff" />
             </TouchableOpacity>
@@ -756,7 +760,7 @@ export default function ProductDetailScreen({ route, navigation }) {
             <Ionicons name="trash-outline" size={21} color={COLORS.error} />
           </TouchableOpacity>
         </View>
-      ) : (
+      ) : viewerIsAdmin ? null : (
         <View style={[styles.bottomBar, { paddingBottom: 12 + insets.bottom }]}>
           <SaveButton item={product} size={22} plain style={styles.chatBtn} />
           {isSold ? (

@@ -279,14 +279,33 @@ function AppStack() {
 }
 
 // Desktop: the top navigation bar above every screen.
-function DesktopApp({ children }) {
+function DesktopApp({ children, admin = false }) {
   const unread = useUnreadConversationCount();
   return (
     <View style={{ flex: 1 }}>
-      <DesktopNav unread={unread} />
+      <DesktopNav unread={unread} admin={admin} />
       <View style={{ flex: 1 }}>{children}</View>
     </View>
   );
+}
+
+// Admin accounts are only for moderating: they open straight into the
+// Admin Panel, can look at listings and profiles (from reports and reviews),
+// and have Notifications and Settings, but no Home, posting, chats or buying.
+function AdminStack() {
+  const stack = (
+    <Stack.Navigator screenOptions={STACK_OPTIONS}>
+      <Stack.Screen name="AdminPanel"    component={DESKTOP.AdminPanel} />
+      <Stack.Screen name="ProductDetail" component={DESKTOP.ProductDetail} />
+      <Stack.Screen name="SellerProfile" component={DESKTOP.SellerProfile} />
+      <Stack.Screen name="Notifications" component={DESKTOP.Notifications} />
+      <Stack.Screen name="Settings"      component={DESKTOP.Settings} />
+      <Stack.Screen name="About"         component={DESKTOP.About} />
+      <Stack.Screen name="Terms"         component={DESKTOP.Terms} />
+      <Stack.Screen name="Privacy"       component={DESKTOP.Privacy} />
+    </Stack.Navigator>
+  );
+  return IS_DESKTOP ? <DesktopApp admin>{stack}</DesktopApp> : stack;
 }
 
 function AuthStack() {
@@ -335,7 +354,7 @@ function BannedStack() {
 }
 
 export default function AppNavigator() {
-  const { user, loading, emailVerified, isBanned, schoolAccess } = useAuth();
+  const { user, userProfile, loading, emailVerified, isBanned, schoolAccess } = useAuth();
   // Keeps "Active now" fresh for others while this person has the app open.
   usePresenceHeartbeat(user && emailVerified && schoolAccess && !isBanned ? user.uid : null);
   const { COLORS, isDark } = useTheme();
@@ -366,16 +385,19 @@ export default function AppNavigator() {
       const navRef = navigationRef.current;
       if (!navRef) return;
       const nav = data.nav || data.type;
+      // Admin accounts have no student tabs; those taps open the Admin Panel.
+      const goMain = (params) => (navRef.getRootState()?.routeNames?.includes('Main')
+        ? navRef.navigate('Main', params) : navRef.navigate('AdminPanel'));
 
       if (nav === 'chat' || data.type === 'message') {
-        navRef.navigate('Main', { screen: 'Messages' });
+        goMain({ screen: 'Messages' });
       } else if (nav === 'self') {
-        navRef.navigate('Main', { screen: 'Profile' });
+        goMain({ screen: 'Profile' });
       } else if (nav === 'profile') {
         if (data.profileId) {
           navRef.navigate('SellerProfile', { sellerId: data.profileId, sellerName: data.profileName || 'User', openRating: data.rate === '1', dealId: data.dealId });
         } else {
-          navRef.navigate('Main', { screen: 'Profile' });
+          goMain({ screen: 'Profile' });
         }
       } else if (nav === 'admin') {
         navRef.navigate('AdminPanel', { tab: data.tab || 'insights' });
@@ -413,7 +435,9 @@ export default function AppNavigator() {
             ? <EmailVerifyStack />
             : isBanned
               ? <BannedStack />
-              : <AppStack />}
+              : userProfile?.role === 'admin'
+                ? <AdminStack />
+                : <AppStack />}
       </NavigationContainer>
       {/* The opening animation's last frame fades away over the first screen
           (instead of a cut), then is removed. */}

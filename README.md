@@ -122,6 +122,8 @@ npx firebase-tools deploy --only functions,firestore:rules,firestore:indexes,sto
 
 ## Admin
 
+**Admin accounts only moderate.** An account with `role: "admin"` opens straight into the Admin Panel (with Notifications and Settings in its header). Admins can open listings and profiles from reports and reviews to check them, but have no Home, posting, chats, saving, buying or reviewing; the security rules block admin accounts from creating listings, chats and reviews too.
+
 **School year** (Admin Panel → Users): at the start of each school year (from June) an admin taps **Start SY …**. Every student moves up a year (4th year → **Alumni**); faculty are unchanged. Students get a notification and confirm or correct their year level once. Alumni keep their account one more school year (they can finish deals and chat, but can't post); at the next school year they're warned and their account is deleted 30 days later by `deleteExpiredAlumni`, unless they pick a year level again. **Undo** reverts the last run. Server code: `startSchoolYear`, `undoSchoolYear` in `functions/index.js`; state in `config/schoolYear`.
 
 Admins have `role: "admin"` on their `users/{uid}` document; set it in the Firebase console. Admins review SLSU IDs, new listings, reports and appeals in **Profile → Admin Panel**.

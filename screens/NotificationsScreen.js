@@ -12,6 +12,7 @@ import { Swipeable } from 'react-native-gesture-handler';
 import { auth, db } from '../firebaseConfig';
 import ScreenHeader from '../components/ScreenHeader';
 import { COLORS, RADIUS, FONTS } from '../constants/theme';
+import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 
 
@@ -75,6 +76,9 @@ function timeAgo(date) {
 }
 
 export default function NotificationsScreen({ navigation }) {
+  // Admin accounts have no student tabs (Home, Messages, Profile).
+  const isAdminAccount = useAuth().userProfile?.role === 'admin';
+  const goMain = (params) => (isAdminAccount ? navigation.navigate('AdminPanel') : navigation.navigate('Main', params));
   const { COLORS, styles } = useTheme(createStyles);
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -134,12 +138,12 @@ export default function NotificationsScreen({ navigation }) {
     const nav = notif.nav || notif.type;
 
     if (nav === 'chat' || notif.type === 'message') {
-      navigation.navigate("Main", { screen: "Messages" });
+      goMain({ screen: "Messages" });
       return;
     }
 
     if (nav === 'self') {
-      navigation.navigate("Main", { screen: "Profile" });
+      goMain({ screen: "Profile" });
       return;
     }
 
@@ -152,7 +156,7 @@ export default function NotificationsScreen({ navigation }) {
           dealId: notif.dealId,
         });
       } else {
-        navigation.navigate("Main", { screen: "Profile" });
+        goMain({ screen: "Profile" });
       }
       return;
     }

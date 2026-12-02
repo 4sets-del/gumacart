@@ -24,6 +24,7 @@ import { getUserBasics } from "../utils/userCache";
 import ReportSheet from "../components/ReportSheet";
 import Sheet, { FormField, SheetOption } from "../components/Sheet";
 import { useBlocked, blockUser, unblockUser } from "../utils/blocking";
+import { useAuth } from "../context/AuthContext";
 import { useTheme } from '../context/ThemeContext';
 import { listedMs, dealWords } from "../constants/listings";
 
@@ -80,6 +81,9 @@ export default function SellerProfileScreen({ route, navigation }) {
   const [activeTab, setActiveTab] = useState("active");
   const currentUser = auth.currentUser;
   const isOwnProfile = currentUser?.uid === sellerId;
+  // Admin accounts only moderate: no messaging, rating or reporting.
+  const { userProfile: myProfile } = useAuth();
+  const canInteract = !isOwnProfile && myProfile?.role !== "admin";
 
   // Reviews come from real purchases: each item someone bought from this
   // seller (a deal the seller marked sold to them) can be rated once.
@@ -88,10 +92,10 @@ export default function SellerProfileScreen({ route, navigation }) {
   const canRate = myPurchases.unrated.length > 0;
   const replyTime = useReplyTime(sellerId);
   const refreshPurchases = () => {
-    if (!isOwnProfile && sellerId) purchasesFrom(sellerId).then(setMyPurchases);
+    if (canInteract && sellerId) purchasesFrom(sellerId).then(setMyPurchases);
   };
   useEffect(() => {
-    if (!isOwnProfile && sellerId) purchasesFrom(sellerId).then(setMyPurchases);
+    if (canInteract && sellerId) purchasesFrom(sellerId).then(setMyPurchases);
   }, [sellerId, isOwnProfile]);
   const startRating = (dealId) => {
     const { purchases, unrated } = myPurchases;
@@ -343,7 +347,7 @@ export default function SellerProfileScreen({ route, navigation }) {
             </TouchableOpacity>
             {/* Everyone has this page (buyers too), so it's titled by who they are. */}
             <Text style={styles.heroTitle}>Profile</Text>
-            {!isOwnProfile ? (
+            {canInteract ? (
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="More options" style={styles.heroBtn} activeOpacity={0.7} onPress={() => setMenuOpen(true)}>
                 <Ionicons name="ellipsis-vertical" size={19} color="#fff" />
               </TouchableOpacity>
@@ -401,7 +405,7 @@ export default function SellerProfileScreen({ route, navigation }) {
             ))}
           </View>
 
-          {!isOwnProfile && (
+          {canInteract && (
             <View style={styles.actionBtns}>
               <TouchableOpacity style={styles.messageBtn} activeOpacity={0.85} onPress={() => handleMessage()}>
                 <Ionicons name="chatbubble-ellipses-outline" size={18} color="#fff" style={{ marginRight: 6 }} />
@@ -439,11 +443,11 @@ export default function SellerProfileScreen({ route, navigation }) {
                 <Ionicons name="star-outline" size={32} color={COLORS.primary} />
               </View>
               <Text style={styles.emptyText}>No reviews yet</Text>
-              {!isOwnProfile && canRate ? (
+              {canInteract && canRate ? (
                 <TouchableOpacity style={styles.emptyBtn} activeOpacity={0.85} onPress={() => startRating()}>
                   <Text style={styles.emptyBtnText}>Rate your deal</Text>
                 </TouchableOpacity>
-              ) : !isOwnProfile ? (
+              ) : canInteract ? (
                 <Text style={styles.emptyHint}>People can rate {sellerName} after a deal with them.</Text>
               ) : null}
             </View>
@@ -534,7 +538,7 @@ export default function SellerProfileScreen({ route, navigation }) {
                     <View style={styles.soldPill}><Text style={styles.soldPillText}>{dealWords(item.type).done}</Text></View>
                   ) : null}
                 >
-                  {item.status === "sold" && !isOwnProfile && (
+                  {item.status === "sold" && canInteract && (
                     <TouchableOpacity style={styles.askBtn} activeOpacity={0.8} onPress={() => handleMessage(item.name)}>
                       <Text style={styles.askBtnText}>Ask about this item</Text>
                     </TouchableOpacity>
