@@ -1,0 +1,22 @@
+flowchart TD
+  A([Start: admin logs in]) --> B[Admin Panel]
+  B --> C{Choose a task}
+  C -- Verify --> D[Check SLSU ID] --> D1{Valid?}
+  D1 -- Yes --> D2[Approve: user is verified]
+  D1 -- No --> D3[Reject with a reason]
+  C -- Listings --> E[Check pending listing] --> E1{Follows the rules?}
+  E1 -- Yes --> E2[Approve: goes live]
+  E1 -- No --> E3[Reject: seller can edit and resubmit]
+  C -- Reports --> F[Review the report] --> F1{Rule broken?}
+  F1 -- Yes --> F2[Warn, remove content or suspend]
+  F1 -- No --> F3[Dismiss or mark as false report]
+  C -- Appeals --> G[Read the appeal] --> G1{Accept?}
+  G1 -- Yes --> G2[Restore the account]
+  G1 -- No --> G3[Suspension stays]
+  C -- Users --> H[Suspend or delete a user, or start the school year]
+  C -- Insights --> I[View activity and feedback]
+  D2 & D3 & E2 & E3 & F2 & F3 & G2 & G3 & H --> N[Affected users are notified where needed]
+  N --> Q{More tasks?}
+  I --> Q
+  Q -- Yes --> B
+  Q -- No --> Z([End])

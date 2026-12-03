@@ -1,0 +1,24 @@
+flowchart TD
+  A([Start: tap Post]) --> B{Alumni?}
+  B -- Yes --> B1[Cannot post] --> Z
+  B -- No --> C[/Choose a type/]
+  C --> D{Looking For?}
+  D -- Yes --> G
+  D -- "No: For Sale, Barter or Free" --> E{SLSU ID verified?}
+  E -- Yes --> G[/Enter photos and item details/]
+  E -- No --> F[/Submit SLSU ID number and photo/]
+  F --> F1[Admin reviews the ID]
+  F1 --> F2{Approved?}
+  F2 -- No --> F3[Notified with the reason] --> F
+  F2 -- Yes --> G
+  G --> H[(Saved as Pending)]
+  H --> I[Admin reviews the listing]
+  I --> J{Approved?}
+  J -- No --> J1[Seller notified, edits and resubmits] --> G
+  J -- Yes --> K[Listing is live; matching search alerts are sent]
+  K --> L{Deal made within 30 days?}
+  L -- Yes --> M[Mark as sold, found, exchanged or given] --> Z([End])
+  L -- No --> N[Listing expires]
+  N --> O{Renew?}
+  O -- Yes --> K
+  O -- No --> Z

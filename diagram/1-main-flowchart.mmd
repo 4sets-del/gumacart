@@ -1,0 +1,26 @@
+flowchart TD
+  A([Start: open GumaCart]) --> B[Opening animation, 1 second]
+  B --> C{Logged in?}
+  C -- No --> D{Has an account?}
+  D -- No --> E[/Sign up: course, year level, name, SLSU email, password, accept Terms/]
+  D -- Yes --> F[/Log in: email and password/]
+  E --> G
+  F --> G
+  C -- Yes --> G{SLSU email?}
+  G -- No --> G1[SLSU email required screen] --> Z
+  G -- Yes --> H{Email verified?}
+  H -- No --> H1[/Click the link sent to the SLSU inbox/] --> H
+  H -- Yes --> I{Suspended?}
+  I -- Yes --> I1[Suspended screen: can send an appeal] --> Z
+  I -- No --> J{Admin account?}
+  J -- Yes --> K[[Admin Panel: see flowchart 4]] --> Z
+  J -- No --> L[Home]
+  L --> M{What to do?}
+  M -- Post --> N[[Post a listing: see flowchart 2]]
+  M -- Find an item --> O[[Buy or get an item: see flowchart 3]]
+  M -- Account --> P[Profile, Saved, My Listings, Notifications, Settings]
+  N --> Q{Done?}
+  O --> Q
+  P --> Q
+  Q -- No --> L
+  Q -- Yes --> Z([End])
