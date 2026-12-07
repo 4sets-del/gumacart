@@ -9,7 +9,9 @@ flowchart TD
   C -- Yes --> G{SLSU email?}
   G -- No --> G1[SLSU email required screen] --> Z
   G -- Yes --> H{Email verified?}
-  H -- No --> H1[/Click the link sent to the SLSU inbox/] --> H
+  H -- No --> H1{Clicked the link within 7 days?}
+  H1 -- Yes --> H
+  H1 -- No --> H2[Account deleted automatically] --> Z
   H -- Yes --> I{Suspended?}
   I -- Yes --> I1[Suspended screen: can send an appeal] --> Z
   I -- No --> J{Admin account?}

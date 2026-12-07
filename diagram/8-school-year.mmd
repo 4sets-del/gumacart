@@ -1,0 +1,18 @@
+flowchart TD
+  A([Start: a new school year begins]) --> B[Admin taps Start new school year]
+  B --> C[Preview: how many students move up] --> D{Go ahead?}
+  D -- No --> D1[Nothing changes] --> Z([End])
+  D -- Yes --> E[Everyone moves up a year; 4th Year becomes Alumni; Faculty stay]
+  E --> F[Every student is notified] --> G{Made a mistake?}
+  G -- Yes --> G1[Undo, once: everyone goes back] --> Z
+  G -- No --> H{Who?}
+  H -- Graduated last year --> W1[Warned: account deleted in 30 days] --> W2{Still enrolled?}
+  W2 -- No --> W3[Account deleted after 30 days] --> Z
+  W2 -- Yes --> R
+  H -- Students --> S["Student sees: You're now 3rd Year"] --> T{"That's right?"}
+  T -- Yes --> T1[Confirmed] --> Z
+  T -- No --> R[/"Request a correction: name, course, year, note"/]
+  R --> K["Admin checks the registrar's list"] --> M{Matches the records?}
+  M -- Yes --> M1[Approved: profile updated] --> N[Student is notified]
+  M -- No --> M2[Rejected with a reason; can request again] --> N
+  N --> Z

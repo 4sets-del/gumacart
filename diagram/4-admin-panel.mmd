@@ -13,9 +13,12 @@ flowchart TD
   C -- Appeals --> G[Read the appeal] --> G1{Accept?}
   G1 -- Yes --> G2[Restore the account]
   G1 -- No --> G3[Suspension stays]
-  C -- Users --> H[Suspend or delete a user, or start the school year]
+  C -- Corrections --> R[Check the request against the registrar's list] --> R1{Matches the records?}
+  R1 -- Yes --> R2[Approve: profile updated]
+  R1 -- No --> R3[Reject with a reason]
+  C -- Users --> H[Edit user, suspend, delete, or start the school year: flowchart 8]
   C -- Insights --> I[View activity and feedback]
-  D2 & D3 & E2 & E3 & F2 & F3 & G2 & G3 & H --> N[Affected users are notified where needed]
+  D2 & D3 & E2 & E3 & F2 & F3 & G2 & G3 & R2 & R3 & H --> N[Affected users are notified where needed]
   N --> Q{More tasks?}
   I --> Q
   Q -- Yes --> B
