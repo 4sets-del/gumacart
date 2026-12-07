@@ -1,6 +1,6 @@
 # SLSU-GumaCart — Project Documentation
 
-The campus marketplace for **Southern Luzon State University – Gumaca**. Students and faculty buy, sell, barter, donate and ask for items, chat with each other, and m![[DOCUMENTATION]]eet up on campus.
+The campus marketplace for **Southern Luzon State University – Gumaca**. Students and faculty buy, sell, barter, donate and ask for items, chat with each other, and meet up on campus.
 
 This document explains **what the app does, what each feature is for, how it works, and how it is built**, plus the technologies, the backend, how the project developed, and how to build and maintain it.
 
@@ -77,8 +77,8 @@ This document explains **what the app does, what each feature is for, how it wor
 | **expo-sharing** + **react-native-view-shot** | 57 / 5.1 | "Share as image" listing cards |
 | **expo-linking** | 57 | Shared links that open the app |
 | **expo-splash-screen**, **expo-system-ui** | 57 | Splash screen, system bars |
-| **expo-haptics** | 57 | Small vibrations on taps |
-| **react-native-gesture-handler** | 2.32 | Pinch-to-zoom photos, swipe actions |
+| **expo-haptics** | 57 | Small vibrations on taps (can be turned off in Settings) |
+| **react-native-gesture-handler** | 2.32 | Pinch-to-zoom photos, swipe actions, sideways-scrolling chip rows |
 | **@react-native-async-storage/async-storage** | 2.2 | Login persistence, offline listing cache, drafts |
 | **@react-native-community/netinfo** | 12 | "You're offline" banner |
 | **@sentry/react-native** | 7.11 | Opt-in crash reports |
@@ -94,9 +94,9 @@ This document explains **what the app does, what each feature is for, how it wor
 | **Cloud Firestore** | All data: users, listings, chats, reviews, notifications, reports… |
 | **Cloud Storage** | Photos, videos, voice messages, ID photos |
 | **Cloud Functions** (Node 22, `firebase-functions` 7, `firebase-admin` 14, region `asia-southeast1`) | Notifications, moderation, expiry, cleanup, shared-link pages |
-| **Cloud Scheduler** | Runs the timed functions (reservations, listing expiry) |
+| **Cloud Scheduler** | Runs the timed functions (reservations, listing expiry, alumni and unverified-account deletion) |
 | **Firebase Cloud Messaging (FCM)** | Delivers push notifications to Android phones |
-| **Firebase Hosting** (`gumacartfinal.web.app`) | Shared-link pages, App Links file, letter avatars |
+| **Firebase Hosting** (`gumacartfinal.web.app`) | The web version of the app, shared-link pages, App Links file, letter avatars |
 
 ### Tooling
 
@@ -106,7 +106,7 @@ This document explains **what the app does, what each feature is for, how it wor
 | **Expo push service** | Notifications for phones on older APKs |
 | **ESLint** (`eslint-config-expo`) | Code checks (`npm run lint`) |
 | **expo-doctor** | Dependency health checks |
-| **ImageMagick** | Generating the splash screen and letter avatars |
+| **ImageMagick** | Generating the app icons and letter avatars |
 | **Java 17 + Android SDK** | Local APK builds |
 
 ---
@@ -149,7 +149,8 @@ screens/                One file per screen (25 screens)
 components/             Shared UI (cards, sheets, alerts, video player, zoom, tour…)
 context/                AuthContext (user, profile, SLSU/ban checks), ThemeContext
 constants/              theme (colors/fonts), listings (categories, prices),
-                        school (SLSU domain, courses, ages, posting rules), privacy text
+                        school (SLSU domain, courses, year levels, posting and password rules),
+                        privacy text
 utils/                  Firestore helpers and shared stores (listings, wishlist, chat,
                         uploads, notifications, presence, reports, blocking…)
 functions/              Cloud Functions (index.js) + listing page (listingPage.js)
@@ -230,7 +231,7 @@ New listings are created with status **pending** and appear only after an admin 
 
 - **Media swiper:** videos first, then photos. Videos **play muted on a loop** in place (like Shopee), with a 🔇 button to turn sound on; tapping opens full screen. Photos open in a zoomable full-screen viewer (`components/ZoomableImage.js`). Thumbnails under the swiper (video thumbnails are live, muted previews). More than 8 items shows a "3 / 25" counter instead of dots.
 - Details, seller card (rating, "Usually replies within…"), similar items, share, save (❤️), report.
-- **Buyer bar:** Save + "Message Seller" (opens chat with a product card).
+- **Buyer bar:** Save + a message button worded for the type (**Message Seller**, **I Have One · Message** for Looking For, **Offer an Exchange**, **Ask for It**), which opens the chat with a product card; with more than one in stock the buyer first picks how many. Admin accounts see neither.
 - **Seller-only stats:** views, saves, and people interested — visible only to the owner.
 - The page follows the listing live and shows if it was removed, sold or expired.
 
@@ -257,8 +258,8 @@ Deleting a listing (by the seller, an admin, or account deletion) also deletes i
 
 **Search (`screens/SearchScreen.js`):**
 - Search by title, description, place or category; recent searches; a **Sellers** tab to find people.
-- **Sort:** Best Match, Latest Listings, Price: Low to High, Price: High to Low, Top-Rated Sellers.
-- **Filter sheet:** price range, categories, date listed (any time / past 24 hours / past 7 days / past 30 days), listing type, and **seller's course** (BSBA-HRM, BSN, BIT-CPT, BSED-SS, BSED-MATH).
+- **Sort By:** Best Match, Latest Listings, Price: Low to High, Price: High to Low, Top-Rated Sellers. Quick chips above the results: All, Price (Low–High / High–Low), Latest, Top Rated.
+- **Filter sheet:** Price Range, Categories, Date Listed (Any Time / Past 24 Hours / Past 7 Days / Past 30 Days), Listing Type, and **Seller's Course** (BSBA-HRM, BSN, BIT-CPT, BSED-SS, BSED-MATH); **Clear All** resets everything.
 
 **How it's built.** Active listings are loaded once into a **shared store** (`utils/useListings.js`): one live Firestore listener, updated incrementally, cached on the phone (AsyncStorage) so Home appears instantly even offline, and filtered for blocked sellers. Seller names, photos, courses and ratings come from a **5-minute shared profile cache** (`utils/userCache.js`) so each profile is downloaded once. Courses are defined in `constants/school.js`; old codes (BSIT-CT and BSIT-CPT, BSBA-HR, BSEd-SS, BSEd-Math) are read as the new ones (BIT-CPT, BSBA-HRM, BSED-SS, BSED-MATH).
 
@@ -367,18 +368,18 @@ Admin accounts are **moderation-only**: they open straight into the Admin Panel 
 `screens/AdminPanelScreen.js` (admins have `role: "admin"` on their user document, set in the Firebase console; admins need an SLSU email too). Six tabs:
 
 - **Verify** — approve/reject SLSU IDs.
-- **Users → School year** — at the start of each school year, one tap moves every student up a year (4th year → Alumni) with a preview and Undo; each student sees their new year level once and taps "That's right" or requests a correction. Alumni can finish deals but not post; one school year later they're warned and their account is deleted after 30 days (`startSchoolYear`, `undoSchoolYear`, `deleteExpiredAlumni`).
 - **Listings** — approve or reject pending listings; browse approved ones (cards note videos: "🎥 2 videos (tap to watch)").
 - **Reports** — listings, users and chat messages (`components/MessageReportCard.js` shows the message with its context).
 - **Appeals** — accept or decline suspension appeals.
-- **Users** — search, **Edit** (name, course, year level, from the registrar's records), suspend (for a period or permanently, with a reason), delete (server-side via `adminDeleteUser`).
+- **Users** — the list of accounts with **Edit** (name, course, year level, from the registrar's records), suspend (for a period or permanently, with a reason) and delete (server-side via `adminDeleteUser`).
+- **Users → School year** — at the start of each school year, one tap moves every student up a year (4th year → Alumni) with a preview and Undo; each student sees their new year level once and taps "That's right" or requests a correction. Alumni can finish deals but not post; one school year later they're warned and their account is deleted after 30 days (`startSchoolYear`, `undoSchoolYear`, `deleteExpiredAlumni`).
 - **Users → Correction requests** — students who are repeating, irregular, still enrolled after being marked Alumni, or have a wrong name/course ask for a correction (`corrections/{uid}`, optional note, no upload). The admin checks it against the registrar's list and approves (applied to the profile) or rejects with a reason; both sides are notified (`onCorrectionWrite`). Alumni deletion waits while a request is pending (`components/CorrectionRequests.js`, `components/EditUserSheet.js`, `utils/corrections.js`).
 - **Insights** — counts and activity, plus feedback sent by users (`components/AdminInsights.js`).
 
 ### 5.13 Profiles, settings and the rest of the app
 
 - **Profiles** (`ProfileScreen`, `SellerProfileScreen`): photo, name, course and year ("BIT-CPT · 3rd Year"), badge ("Verified SLSU Member"; faculty show "· Faculty"), rating breakdown, reviews, active and sold listings, reply time. Your own Profile has a short menu (**My Listings**, **Saved Items**) and the ⚙️ Settings button; Messages, Notifications and About aren't repeated there (they're in the tab bar, on Home and in Settings).
-- **Settings** (`SettingsScreen`): edit profile (photo; name, course and year level are shown read-only with **Request a correction** — only admins change them, `components/CorrectionSheet.js`), notification switches, theme (**System / Light / Dark**), app tour, feedback, privacy policy, terms, about, logout, **delete account** (deletes everything — see `onAccountDeleted`).
+- **Settings** (`SettingsScreen`): edit profile (photo; name, course and year level are shown read-only with **Request a correction** — only admins change them, `components/CorrectionSheet.js`), change password, notification switches, theme (**System / Light / Dark**), **Vibration** on/off, app tour, feedback, privacy policy, terms, about, logout, **delete account** (deletes everything — see `onAccountDeleted`).
 - **Dark mode** — every screen uses `useTheme()` colours (`constants/theme.js`, `context/ThemeContext.js`).
 - **App tour** — an interactive walkthrough of the Home screen (`components/CoachMark.js`), shown once and available in Settings.
 - **Offline** — a non-blocking "You're offline" banner; cached listings still show.
@@ -429,10 +430,11 @@ Indexes are in `firestore.indexes.json`, including collection-group indexes for 
 - Uploads are limited by type and size (images 10–15 MB, videos 300 MB) and only into your own folders.
 - Passwords: handled by Firebase Authentication (hashed, never stored by the app); new passwords need 8+ characters with letters and numbers.
 
-**Tests:** `tests/rules-test.js` checks 73 cases (normal actions allowed, attacks blocked), in the Firebase emulator (needs Java 21):
+**Tests:** `tests/rules-test.js` checks 73 cases (normal actions allowed, attacks blocked), in the Firebase emulator (needs Java 21). Copy it into a folder where `@firebase/rules-unit-testing` and `firebase` are installed (running it with `NODE_PATH` mixes two copies of the Firebase SDK and fails), then from the project folder:
 
 ```bash
-npx firebase-tools emulators:exec --only firestore,storage --project demo-gumacart "NODE_PATH=<dir with @firebase/rules-unit-testing> node tests/rules-test.js $PWD"
+cp tests/rules-test.js <test-folder>/
+npx firebase-tools emulators:exec --only firestore,storage --project demo-gumacart "node <test-folder>/rules-test.js $PWD"
 ```
 
 ### 6.3 Cloud Storage
@@ -484,6 +486,7 @@ Shared helpers: `notifyUser` (in-app list + push, respecting settings), `sendFcm
 - `/.well-known/assetlinks.json` → Android App Links verification.
 - `/avatars/…` → letter avatars for notifications.
 - `/icon.png`.
+- Every other path → the **web version** of the app (built by `scripts/build-web.sh` before each hosting deploy; §8).
 
 ---
 
@@ -572,6 +575,7 @@ npm run lint                     # 0 errors expected
 npm --prefix functions run lint  # functions syntax
 npx expo-doctor                  # dependency health
 npx expo export --platform android   # the bundle builds
+# and the security-rules tests (§6.2): 73 passed, 0 wrong
 ```
 
 ---
