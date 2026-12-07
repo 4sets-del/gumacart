@@ -355,6 +355,12 @@ exports.onUserDocUpdate = functions
         .set(after.verification, { merge: true });
       await change.after.ref.update({ verification: FieldValue.delete() });
     }
+    // Names are changed by admins (Edit user / an approved correction):
+    // keep the login's display name the same, since chat messages use it.
+    if (after.name && after.name !== before.name) {
+      await getAuth().updateUser(context.params.userId, { displayName: after.name })
+        .catch((e) => console.error("Sync display name", e.message));
+    }
     // Photos removed while editing the listing.
     const kept = new Set(listingPhotos(after));
     await deleteStorageUrls(listingPhotos(before).filter((u) => !kept.has(u)));
@@ -715,6 +721,43 @@ exports.onFeedbackCreated = functions
     return null;
   });
 
+// Name / course / year level corrections: admins hear about new requests;
+// the student hears the decision (an approved one is applied to their
+// profile by the admin's app, which then marks the request approved).
+exports.onCorrectionWrite = functions
+  .region("asia-southeast1")
+  .firestore
+  .document("corrections/{userId}")
+  .onWrite(async (change, context) => {
+    const before = change.before.exists ? change.before.data() : null;
+    const after = change.after.exists ? change.after.data() : null;
+    if (!after) return null;
+    if (after.status === "pending" && before?.status !== "pending") {
+      const admins = await db.collection("users").where("role", "==", "admin").get();
+      await Promise.all(admins.docs.map((d) => notifyUser(d.id, {
+        storeType: "system", styleKey: "system",
+        title: `Correction request from ${after.userName || "a student"}`,
+        body: String(after.note || "Check it against the registrar's list.").slice(0, 120),
+        data: { nav: "admin", tab: "users" },
+      })));
+      return null;
+    }
+    if (before?.status === "pending" && (after.status === "approved" || after.status === "rejected")) {
+      await notifyUser(context.params.userId, after.status === "approved" ? {
+        storeType: "system", styleKey: "verified",
+        title: "✅ Your details were updated",
+        body: "The admin approved your correction. Your profile now shows the new details.",
+        data: { nav: "self" },
+      } : {
+        storeType: "system", styleKey: "rejected",
+        title: "⚠️ Correction not approved",
+        body: `${after.reason || "It didn't match the registrar's records."} You can send a new request from Settings → Edit Profile.`,
+        data: { nav: "self" },
+      });
+    }
+    return null;
+  });
+
 exports.onAppealResolved = functions
   .region("asia-southeast1")
   .firestore
@@ -853,6 +896,7 @@ async function deleteUserData(uid) {
   // Profile document plus its notifications, saved searches, blocked list
   // and any old cart / follow data; and their saved items (wishlist).
   await db.recursiveDelete(userRef);
+  await db.collection("corrections").doc(uid).delete();
   await db.recursiveDelete(db.collection("wishlists").doc(uid));
 
   // Uploaded files: profile photo, listing photos, SLSU ID and review photos.
@@ -987,14 +1031,14 @@ exports.startSchoolYear = functions
     await Promise.all(changes.map((c) => notifyUser(c.uid, c.kind === "delete" ? {
       storeType: "system", styleKey: "system",
       title: "Your account will be deleted in 30 days",
-      body: "You graduated last school year, so your GumaCart account will be deleted. Still enrolled? Open the app and confirm your year level to keep it.",
+      body: "You graduated last school year, so your GumaCart account will be deleted. Still enrolled? Open the app and request a year-level correction to keep it.",
       data: { nav: "self" },
     } : {
       storeType: "system", styleKey: "system",
       title: `🎓 Welcome to SY ${sy}!`,
       body: c.kind === "alumni"
-        ? "Congratulations, graduate! You're now Alumni: you can finish your deals for one more school year. Still enrolled? Update your year level."
-        : `You're now ${label(c.to.yearLevel)}. Not right? Confirm your year level in the app.`,
+        ? "Congratulations, graduate! You're now Alumni: you can finish your deals for one more school year. Still enrolled? Request a year-level correction in the app."
+        : `You're now ${label(c.to.yearLevel)}. Not right? Request a correction in the app.`,
       data: { nav: "self" },
     }).catch(() => {})));
     return { sy, counts, changes: changes.length };
@@ -1034,11 +1078,42 @@ exports.deleteExpiredAlumni = functions
     const due = await db.collection("users").where("deletionScheduledAt", "<=", Timestamp.now()).get();
     for (const d of due.docs) {
       if (d.data().yearLevel !== "alumni") continue; // kept their account
+      // Asked the admin to correct their year level: wait for the decision.
+      const req = await db.collection("corrections").doc(d.id).get();
+      if (req.exists && req.data().status === "pending") continue;
       try { await getAuth().deleteUser(d.id); } catch (e) {
         if (e.code === "auth/user-not-found") await deleteUserData(d.id);
         else console.error("deleteExpiredAlumni", d.id, e.message);
       }
     }
+    return null;
+  });
+
+// Daily: deletes sign-ups whose email was never verified within 7 days
+// (mistyped or fake addresses). Such accounts can't do anything, but they
+// clutter Authentication and keep the address from being used to sign up.
+// Deleted one at a time so onAccountDeleted cleans up their profile.
+const UNVERIFIED_DAYS = 7;
+exports.deleteUnverifiedAccounts = functions
+  .region("asia-southeast1")
+  .pubsub.schedule("every day 04:00")
+  .timeZone("Asia/Manila")
+  .onRun(async () => {
+    const cutoff = Date.now() - UNVERIFIED_DAYS * DAY;
+    let pageToken;
+    let deleted = 0;
+    do {
+      const page = await getAuth().listUsers(1000, pageToken);
+      for (const u of page.users) {
+        const created = Date.parse(u.metadata.creationTime);
+        if (u.emailVerified || !(created < cutoff)) continue;
+        try { await getAuth().deleteUser(u.uid); deleted++; } catch (e) {
+          console.error("deleteUnverifiedAccounts", u.uid, e.message);
+        }
+      }
+      pageToken = page.pageToken;
+    } while (pageToken);
+    if (deleted) console.log(`deleteUnverifiedAccounts: deleted ${deleted}`);
     return null;
   });
 

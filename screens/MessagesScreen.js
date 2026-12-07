@@ -11,6 +11,9 @@ import {
 import { useIsFocused } from "@react-navigation/native";
 import { auth, db } from "../firebaseConfig";
 import { useBlocked } from "../utils/blocking";
+import { chatRoles } from "../utils/chat";
+import { tick } from "../utils/haptics";
+import { ScrollView as GHScrollView } from "react-native-gesture-handler";
 import { getUserBasics } from "../utils/userCache";
 import { Image as CachedImage } from "expo-image";
 import { colorForName, FONTS } from "../constants/theme";
@@ -34,6 +37,15 @@ function timeAgo(date) {
   return d.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
+
+const FILTERS = [["all", "All"], ["buying", "Buying"], ["selling", "Selling"], ["exchanging", "Exchanging"], ["donating", "Donating"]];
+const ROLE_LABEL = { buying: "Buying", selling: "Selling", exchanging: "Exchanging", donating: "Donating", receiving: "Receiving" };
+const EMPTY_TEXT = {
+  buying: "No chats about things you're buying yet.",
+  selling: "No chats about things you're selling yet.",
+  exchanging: "No chats about exchanges (barter) yet.",
+  donating: "No chats about donations yet.",
+};
 export default function MessagesScreen({ navigation, route }) {
   // Desktop: the conversation shown in the right-hand pane. Chats opened
   // elsewhere (Message Seller, profiles, notifications) arrive as `openChat`.
@@ -79,6 +91,7 @@ export default function MessagesScreen({ navigation, route }) {
               id: docSnap.id, otherUserName, otherUserPhoto, otherUserId: otherId,
               lastMessage: data.lastMessage || "", lastMessageTime: data.lastMessageTime,
               unread, listingName: data.listingName || "",
+              roles: chatRoles(data.items, user.uid),
             };
           }),
         );
@@ -140,7 +153,15 @@ export default function MessagesScreen({ navigation, route }) {
 
   const totalUnread = conversations.filter((c) => !blockedIds.has(c.otherUserId)).reduce((sum, c) => sum + (c.unread || 0), 0);
 
-  const visibleConversations = conversations.filter((c) => !blockedIds.has(c.otherUserId));
+  // All / Buying / Selling / Exchanging / Donating (the app's "Buy • Sell •
+  // Exchange • Donate"): what I'm doing in each chat, see chatRoles().
+  const [filter, setFilter] = useState("all");
+  const unblocked = conversations.filter((c) => !blockedIds.has(c.otherUserId));
+  const counts = {
+    all: unblocked.length,
+    ...Object.fromEntries(FILTERS.slice(1).map(([key]) => [key, unblocked.filter((c) => c.roles[key]).length])),
+  };
+  const visibleConversations = filter === "all" ? unblocked : unblocked.filter((c) => c.roles[filter]);
 
   const list = (
     <SafeAreaView style={[styles.safe, IS_DESKTOP && styles.desktopList]} edges={['left','right']}>
@@ -150,6 +171,20 @@ export default function MessagesScreen({ navigation, route }) {
         <Text style={styles.headerTitle}>Messages</Text>
         {totalUnread > 0 && <Text style={styles.unreadCount}>{totalUnread} unread</Text>}
       </View>
+
+      {!loading && unblocked.length > 0 ? (
+        <GHScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterBar} contentContainerStyle={styles.filterRow}>
+          {FILTERS.map(([key, label]) => {
+            const on = filter === key;
+            return (
+              <TouchableOpacity key={key} style={[styles.filterChip, on && styles.filterChipOn]} activeOpacity={0.8}
+                onPress={() => { tick(); setFilter(key); }} accessibilityRole="button" accessibilityState={{ selected: on }}>
+                <Text style={[styles.filterText, on && styles.filterTextOn]}>{label} · {counts[key]}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </GHScrollView>
+      ) : null}
 
       {loading ? (
         <View style={styles.loadingWrap}>
@@ -162,7 +197,13 @@ export default function MessagesScreen({ navigation, route }) {
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => setRefreshing(true)} colors={[COLORS.primary]} />}
         >
-          {visibleConversations.length === 0 ? (
+          {visibleConversations.length === 0 && unblocked.length > 0 ? (
+            <View style={styles.emptyState}>
+              <Text style={styles.emptySub}>
+                {EMPTY_TEXT[filter]}
+              </Text>
+            </View>
+          ) : visibleConversations.length === 0 ? (
             <View style={styles.emptyState}>
               <View style={styles.emptyIconBox}>
                 <Ionicons name="chatbubbles-outline" size={44} color={COLORS.primary} />
@@ -216,7 +257,12 @@ export default function MessagesScreen({ navigation, route }) {
                         </Text>
                       </View>
 
-                      {convo.listingName ? (
+                      {convo.roles.latest ? (
+                        <Text style={styles.convoListing} numberOfLines={1}>
+                          {ROLE_LABEL[convo.roles.latest.role]} · {convo.roles.latest.name}
+                          {convo.roles.more ? ` +${convo.roles.more} more` : ""}
+                        </Text>
+                      ) : convo.listingName ? (
                         <Text style={styles.convoListing} numberOfLines={1}>🛍️ {convo.listingName}</Text>
                       ) : null}
 
@@ -285,6 +331,12 @@ const createStyles = (COLORS) => StyleSheet.create({
   loadingText: { marginTop: 14, fontSize: 13, color: COLORS.textMuted, fontWeight: "500" },
 
   list: { paddingHorizontal: 16, paddingTop: 10 },
+  filterBar: { flexGrow: 0, backgroundColor: COLORS.surface },
+  filterRow: { flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingBottom: 10 },
+  filterChip: { paddingHorizontal: 14, height: 32, borderRadius: 16, justifyContent: "center", backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border },
+  filterChipOn: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  filterText: { fontSize: 13, fontWeight: "600", color: COLORS.textSecondary },
+  filterTextOn: { color: "#fff" },
 
   convoCard: { flexDirection: "row", alignItems: "center", backgroundColor: COLORS.surface, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   convoCardUnread: {},

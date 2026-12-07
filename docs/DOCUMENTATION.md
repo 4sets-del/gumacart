@@ -1,6 +1,6 @@
 # SLSU-GumaCart — Project Documentation
 
-The campus marketplace for **Southern Luzon State University – Gumaca**. Students and faculty buy, sell, barter, donate and ask for items, chat with each other, and meet up on campus.
+The campus marketplace for **Southern Luzon State University – Gumaca**. Students and faculty buy, sell, barter, donate and ask for items, chat with each other, and m![[DOCUMENTATION]]eet up on campus.
 
 This document explains **what the app does, what each feature is for, how it works, and how it is built**, plus the technologies, the backend, how the project developed, and how to build and maintain it.
 
@@ -179,8 +179,9 @@ Each feature below is described as **What it's for → How it works → How it's
 
 1. Sign Up asks for course, year level (1st–4th, or **Faculty** for teachers and staff), name, email and password. Students and faculty are the same kind of account; age and address are not collected. Signing up requires ticking **"I have read and agree to the Terms and Conditions and Privacy Policy"**; new passwords need 8+ characters with letters and numbers.
 2. The email must end exactly with **`@slsu.edu.ph`** (capitals and surrounding spaces are ignored). While typing, the hint under the field turns red for a wrong email and a green ✓ appears for a right one; tapping Sign Up with a wrong email shows "SLSU email required".
-3. Firebase sends a **verification link** to that inbox; the app stays on the "Verify your email" screen until it's clicked. This proves the person really owns that SLSU mailbox — typing an address isn't enough.
+3. Firebase sends a **verification link** to that inbox; the app stays on the "Verify your email" screen until it's clicked. This proves the person really owns that SLSU mailbox — typing an address isn't enough. Accounts that are **still unverified 7 days after signing up are deleted automatically** (mistyped or fake addresses), so the address can be used again.
 4. Accounts that aren't SLSU (e.g. created before the rule) see only the **"SLSU email required"** screen with a logout button. Since 2026-10-29 this applies to **everyone, admins included**.
+5. After sign-up, the **name, course and year level are set by the admins** (from the registrar's records). Students change only their photo; if something is wrong they send a **correction request** (§5.12).
 
 **How it's built.**
 
@@ -189,6 +190,7 @@ Each feature below is described as **What it's for → How it works → How it's
 - `context/AuthContext.js` computes `schoolAccess`; `navigation/AppNavigator.js` shows `SchoolEmailRequiredScreen` when it's false.
 - **Server check:** `isSlsuEmail()` in `firestore.rules` requires an SLSU email (taken from Firebase's sign-in token, so it can't be faked) to create a user profile or a listing. This is what stops anyone bypassing the app.
 - `scripts/delete-non-slsu.js` removes existing non-SLSU accounts (see §9).
+- `deleteUnverifiedAccounts` (Cloud Function, daily 04:00) deletes sign-ups whose email wasn't verified within 7 days; deleting them one by one lets `onAccountDeleted` remove their profile too.
 - Login is persisted on the phone with AsyncStorage, so users stay signed in.
 
 ### 5.2 SLSU ID verification
@@ -255,8 +257,8 @@ Deleting a listing (by the seller, an admin, or account deletion) also deletes i
 
 **Search (`screens/SearchScreen.js`):**
 - Search by title, description, place or category; recent searches; a **Sellers** tab to find people.
-- **Sort:** Most Relevant, Newest First, Price Low→High, Price High→Low, Highest Rated (seller).
-- **Filter sheet:** price range, categories, posted within (any time / last 24 hours / this week / this month), listing type, and **seller's course** (BSBA-HRM, BSN, BIT-CPT, BSED-SS, BSED-MATH).
+- **Sort:** Best Match, Latest Listings, Price: Low to High, Price: High to Low, Top-Rated Sellers.
+- **Filter sheet:** price range, categories, date listed (any time / past 24 hours / past 7 days / past 30 days), listing type, and **seller's course** (BSBA-HRM, BSN, BIT-CPT, BSED-SS, BSED-MATH).
 
 **How it's built.** Active listings are loaded once into a **shared store** (`utils/useListings.js`): one live Firestore listener, updated incrementally, cached on the phone (AsyncStorage) so Home appears instantly even offline, and filtered for blocked sellers. Seller names, photos, courses and ratings come from a **5-minute shared profile cache** (`utils/userCache.js`) so each profile is downloaded once. Courses are defined in `constants/school.js`; old codes (BSIT-CT and BSIT-CPT, BSBA-HR, BSEd-SS, BSEd-Math) are read as the new ones (BIT-CPT, BSBA-HRM, BSED-SS, BSED-MATH).
 
@@ -273,16 +275,16 @@ Deleting a listing (by the seller, an admin, or account deletion) also deletes i
 
 **How it works (`screens/MessagesScreen.js`, `screens/ChatScreen.js`):**
 
-- Inbox with the other person's photo, last message, unread count and "Active now".
+- Inbox with the other person's photo, last message, unread count and "Active now". Each chat shows what you're doing and the item ("Buying · Calculus Book", "Receiving · Uniform", "+1 more" when there are several), and **All / Buying / Selling / Exchanging / Donating** chips (the app's Buy • Sell • Exchange • Donate) filter by it. Each person sees the chat from their own side: For Sale is selling if you posted it, buying if not; Looking For is the reverse; Barter is exchanging; Free is donating (or receiving). A chat with several deals between the same two people appears under each filter that applies.
 - **Product cards**: "Message Seller" starts the chat with the listing attached.
-- **Photos and videos** (any number at once, sent one by one in order), **voice messages** (`components/VoiceMessage.js`), **quick replies** (different sets for buyers and sellers).
+- **Photos and videos** (any number at once, sent one by one in order), **voice messages** (`components/VoiceMessage.js`), **quick replies** (different sets for buyers and sellers; the row scrolls sideways, using gesture-handler's ScrollView so the swipe-back gesture doesn't take the swipe, and the mouse wheel on the web).
 - **Reactions, replies, edit** (within 15 minutes, marked "edited") and delete.
 - **Seen / Sent** under your latest message, **typing…** indicator, **Active now** (presence heartbeat every 2 minutes, "active" = seen in the last 5).
 - **Mark as sold** right from the chat (seller), which records the sale and asks the buyer to rate.
 - **Block** and **report a message** from the ⋮ menu.
 - Deleting a conversation removes it only for you.
 
-**How it's built.** `conversations/{id}` holds participants, last message, unread counts, typing and read times; messages are a sub-collection. Only the latest messages load ("Load earlier messages" for more). Media goes to Storage under `chats/`. Presence is `utils/presence.js`; reply-time stats are computed on the server.
+**How it's built.** `conversations/{id}` holds participants, last message, unread counts, typing and read times, and `items` (each listing talked about: name, poster, type; written when someone taps Message Seller, and filled in from older chats' product cards when they're opened; `itemRole()` / `chatRoles()` in `utils/chat.js` decide the filters); messages are a sub-collection. Only the latest messages load ("Load earlier messages" for more). Media goes to Storage under `chats/`. Presence is `utils/presence.js`; reply-time stats are computed on the server.
 
 ### 5.7 Selling tools: reserve, mark sold, stock
 
@@ -325,7 +327,7 @@ The small icon's colour depends on the type. People without a profile photo get 
 1. **Direct route (current APKs).** The server sends through **Firebase Cloud Messaging** directly, as *data-only* messages. The app then draws the notification itself, which is what allows the stacking (`tag` = `chat_<conversationId>`), the round sender picture, and the conversation layout.
 2. **Expo route (older APKs).** Phones that haven't paired send through Expo's push service: one card per message, no picture.
 
-Each phone stores its **Expo token** and its **Firebase token** together (`fcmFor[expoToken] = fcmToken` on the user document, written by `utils/notifications.js`). The server (`notifyUser` in `functions/index.js`) sends the direct push to paired phones and the Expo push to the rest — **every phone gets exactly one**. Dead tokens are removed automatically; rejected direct pushes are logged.
+Each phone stores its **Expo token** and its **Firebase token** together (`fcmFor[expoToken] = fcmToken` in the private document `users/{uid}/private/push`, written by `utils/notifications.js`; only the owner and the server can read it). The server (`notifyUser` in `functions/index.js`) sends the direct push to paired phones and the Expo push to the rest — **every phone gets exactly one**. Dead tokens are removed automatically; rejected direct pushes are logged.
 
 #### How it's built — the patch
 
@@ -365,17 +367,18 @@ Admin accounts are **moderation-only**: they open straight into the Admin Panel 
 `screens/AdminPanelScreen.js` (admins have `role: "admin"` on their user document, set in the Firebase console; admins need an SLSU email too). Six tabs:
 
 - **Verify** — approve/reject SLSU IDs.
-- **Users → School year** — at the start of each school year, one tap moves every student up a year (4th year → Alumni) with a preview and Undo; students confirm or correct their year level once. Alumni can finish deals but not post; one school year later they're warned and their account is deleted after 30 days (`startSchoolYear`, `undoSchoolYear`, `deleteExpiredAlumni`).
+- **Users → School year** — at the start of each school year, one tap moves every student up a year (4th year → Alumni) with a preview and Undo; each student sees their new year level once and taps "That's right" or requests a correction. Alumni can finish deals but not post; one school year later they're warned and their account is deleted after 30 days (`startSchoolYear`, `undoSchoolYear`, `deleteExpiredAlumni`).
 - **Listings** — approve or reject pending listings; browse approved ones (cards note videos: "🎥 2 videos (tap to watch)").
 - **Reports** — listings, users and chat messages (`components/MessageReportCard.js` shows the message with its context).
 - **Appeals** — accept or decline suspension appeals.
-- **Users** — search, suspend (for a period or permanently, with a reason), delete (server-side via `adminDeleteUser`).
+- **Users** — search, **Edit** (name, course, year level, from the registrar's records), suspend (for a period or permanently, with a reason), delete (server-side via `adminDeleteUser`).
+- **Users → Correction requests** — students who are repeating, irregular, still enrolled after being marked Alumni, or have a wrong name/course ask for a correction (`corrections/{uid}`, optional note, no upload). The admin checks it against the registrar's list and approves (applied to the profile) or rejects with a reason; both sides are notified (`onCorrectionWrite`). Alumni deletion waits while a request is pending (`components/CorrectionRequests.js`, `components/EditUserSheet.js`, `utils/corrections.js`).
 - **Insights** — counts and activity, plus feedback sent by users (`components/AdminInsights.js`).
 
 ### 5.13 Profiles, settings and the rest of the app
 
-- **Profiles** (`ProfileScreen`, `SellerProfileScreen`): photo, name, course and year ("BIT-CPT · 3rd Year"), badge ("Verified SLSU Member"; faculty show "· Faculty"), rating breakdown, reviews, active and sold listings, reply time.
-- **Settings** (`SettingsScreen`): edit profile (name up to 40 chars, course and year level, photo), notification switches, theme (**System / Light / Dark**), app tour, feedback, privacy policy, terms, about, logout, **delete account** (deletes everything — see `onAccountDeleted`).
+- **Profiles** (`ProfileScreen`, `SellerProfileScreen`): photo, name, course and year ("BIT-CPT · 3rd Year"), badge ("Verified SLSU Member"; faculty show "· Faculty"), rating breakdown, reviews, active and sold listings, reply time. Your own Profile has a short menu (**My Listings**, **Saved Items**) and the ⚙️ Settings button; Messages, Notifications and About aren't repeated there (they're in the tab bar, on Home and in Settings).
+- **Settings** (`SettingsScreen`): edit profile (photo; name, course and year level are shown read-only with **Request a correction** — only admins change them, `components/CorrectionSheet.js`), notification switches, theme (**System / Light / Dark**), app tour, feedback, privacy policy, terms, about, logout, **delete account** (deletes everything — see `onAccountDeleted`).
 - **Dark mode** — every screen uses `useTheme()` colours (`constants/theme.js`, `context/ThemeContext.js`).
 - **App tour** — an interactive walkthrough of the Home screen (`components/CoachMark.js`), shown once and available in Settings.
 - **Offline** — a non-blocking "You're offline" banner; cached listings still show.
@@ -394,15 +397,18 @@ Admin accounts are **moderation-only**: they open straight into the Admin Panel 
 
 | Collection | What's in it |
 |---|---|
-| `users/{uid}` | Profile: name, email, photo, role (student / admin / banned), course, year level (1–4 or "faculty"), verification status, ban info, rating (`avgRating`, `totalReviews`), push tokens (`pushTokens`, `fcmFor`), notification settings |
+| `users/{uid}` | Public profile: name, email, photo, role (student / admin / banned), course, year level (1–4, "faculty" or "alumni"), `alumniSY` / `deletionScheduledAt` / `needsYearConfirm` (school year), verification status, ban info, rating (`avgRating`, `totalReviews`), notification settings |
+| `users/{uid}/private` | `verification` (SLSU ID number and photo) and `push` (push tokens); owner and admins only |
+| `corrections/{uid}` | A student's request to correct their name / course / year level: current and requested details, note, status (pending / approved / rejected), reason |
+| `config/schoolYear` | Current school year and the last change (for Undo); server-only |
 | `users/{uid}/notifications` | In-app notification list (also stacks per chat via `collapseKey`) |
 | `users/{uid}/savedSearches` | Search alerts (keywords) |
 | `users/{uid}/blocked` | People this user blocked |
 | `listings/{id}` | Type, name, description, price, quantity, category, condition, location, `images`, `videos`, seller, `status` (pending / active / sold / rejected / expired), `listedAt`, reservation, `viewCount`, `saveCount`, `keywords` |
 | `listings/{id}/interested` | Who's interested (for reserve/sold notices) |
-| `conversations/{id}` | Participants, last message, unread counts, typing, read times |
+| `conversations/{id}` | Participants, last message, unread counts, typing, read times, `items` (listings talked about: name, poster, type — for the Messages filters) |
 | `conversations/{id}/messages` | Text, image, video, audio, listing card; reactions, replies, edits |
-| `deals/{id}` | Sale records (server-written): buyer, seller, item, price |
+| `deals/{id}` | Sale records (server-written): buyer, seller, item, quantity, total |
 | `reviews/{dealId}` | Rating, comment, photos, item bought, reviewer, seller |
 | `wishlists/{uid}/items` | Saved items |
 | `reports`, `appeals`, `feedback` | Moderation |
@@ -415,7 +421,7 @@ Indexes are in `firestore.indexes.json`, including collection-group indexes for 
 `firestore.rules` and `storage.rules` enforce, among others:
 
 - Only **SLSU accounts with a verified email** post, chat, review and report; banned users can't.
-- **Profiles:** users edit only their own, and never their role, ratings, warnings, bans or verification (they can only request it). **SLSU ID details and push tokens** are in `users/{uid}/private/` (owner and admins only); ID photos are readable by the owner and admins only.
+- **Profiles:** users edit only their own, and never their role, ratings, warnings, bans, verification (they can only request it), or their **name, course, year level and alumni dates** (admins set those; students request a correction, `corrections/{uid}`, which only they and admins can read). **SLSU ID details and push tokens** are in `users/{uid}/private/` (owner and admins only); ID photos are readable by the owner and admins only.
 - **Listings:** created only as the poster's own, as **pending** (admins approve); selling, bartering and donating need a verified SLSU ID; alumni can't post. Sellers can mark sold, mark active again or renew, but not approve their own listing.
 - **Chats:** only the two participants can read or write a chat, its messages and its photos; a chat's ID must be its two participants' IDs; messages are sent as yourself and only the sender edits the text.
 - **Reviews:** only the buyer of a real sale (`deals/{id}`, written by the server) can review it, once, with 1–5 stars. Ratings (`avgRating`) are computed by the server only.
@@ -423,7 +429,7 @@ Indexes are in `firestore.indexes.json`, including collection-group indexes for 
 - Uploads are limited by type and size (images 10–15 MB, videos 300 MB) and only into your own folders.
 - Passwords: handled by Firebase Authentication (hashed, never stored by the app); new passwords need 8+ characters with letters and numbers.
 
-**Tests:** `tests/rules-test.js` checks 26 normal actions are allowed and 32 attacks are blocked, in the Firebase emulator (needs Java 21):
+**Tests:** `tests/rules-test.js` checks 73 cases (normal actions allowed, attacks blocked), in the Firebase emulator (needs Java 21):
 
 ```bash
 npx firebase-tools emulators:exec --only firestore,storage --project demo-gumacart "NODE_PATH=<dir with @firebase/rules-unit-testing> node tests/rules-test.js $PWD"
@@ -451,7 +457,8 @@ All in `functions/index.js`, region `asia-southeast1`:
 | `onNewMessage` | new chat message | Notifies the recipient (stacked per chat, conversation layout, sender picture); skips blocked senders; records reply speed |
 | `onNewReview` | new review | Notifies the seller ("New review ★★★★★ … for 'item'") |
 | `onReviewWrite` | review created/edited/deleted | Recomputes the seller's rating; deletes removed review photos |
-| `onUserDocUpdate` | user profile changed | Verification / faculty / ban / restore notifications |
+| `onUserDocUpdate` | user profile changed | Verification / ban / restore notifications; keeps the login's display name in step when an admin changes a name |
+| `onCorrectionWrite` | correction request sent / decided | Notifies admins of new requests; tells the student approved or rejected (with the reason) |
 | `onListingStatusChange` | listing updated | Approval/rejection notices, search alerts, price drops, reserved/sold/available notices, sale records + rating prompts, deletes photos removed while editing |
 | `onListingDeleted` | listing deleted | Deletes its photos/videos and interested list |
 | `checkReservations` | every 6 hours | Reminds at 2 days, releases at 4 days |
@@ -459,6 +466,10 @@ All in `functions/index.js`, region `asia-southeast1`:
 | `onFeedbackCreated` | new feedback | Notifies admins |
 | `onAppealResolved` | appeal decided | Notifies the user |
 | `onReportResolved` | report decided | Notifies about warnings, removals, false reports |
+| `startSchoolYear` | callable (admins) | Moves every student up a year (with a dry-run preview); 4th year → Alumni; notifies each student |
+| `undoSchoolYear` | callable (admins) | Restores everyone's year level from before the last start (once) |
+| `deleteExpiredAlumni` | daily 03:00 (Manila) | Deletes alumni accounts 30 days after the warning, unless a correction request is pending |
+| `deleteUnverifiedAccounts` | daily 04:00 (Manila) | Deletes sign-ups whose email wasn't verified within 7 days |
 | `onAccountDeleted` | login deleted | Deletes the user's profile, listings, reviews, sale records, saved items, presence/reply stats and files (chats are kept for the other person) |
 | `adminDeleteUser` | callable (admins) | Deletes an account from the Admin Panel |
 | `listingPage` | HTTPS (via Hosting) | Shared-link page with item preview |
@@ -478,7 +489,7 @@ Shared helpers: `notifyUser` (in-app list + push, respecting settings), `sendFcm
 
 ## 7. How the project developed
 
-The project has 81 commits. Major milestones:
+The project has over 110 commits. Major milestones:
 
 | Date (2026) | Milestone |
 |---|---|
@@ -492,6 +503,11 @@ The project has 81 commits. Major milestones:
 | Oct 27 | Ratings per purchase; **the notification fixes** (below); review photos; no photo limits |
 | Oct 28 | Listing videos (Shopee-style) |
 | Oct 29 | SLSU email required for everyone, including admins; About screen banner and team |
+| Nov 21–24 | Project documentation; new logo from the team's design; real campus photo; BIT-CPT course; per-type deal wording (Sold / Found / Exchanged / Given); demo data and live-demo scripts |
+| Nov 29 | **Web version** with a desktop layout (`gumacartfinal.web.app`); 1-second opening animation (logo, name, Buy • Sell • Exchange • Donate); illustrated About banner |
+| Dec 1 | Smooth screen transitions and dial-like vibration ticks; APK for real phones only (ARM), 101 MB → 59 MB |
+| Dec 2 | **Security hardening** (private ID details and push tokens, stricter rules, rules tests); stronger passwords; **school year with alumni**; age and address removed; selling several at once; admin accounts moderation-only; type tag on every card; donated-items rule; Terms consent checkbox |
+| Dec 3–7 | Flowcharts; account deletion also removes sale records; About banner fit; **Messages filters** (Buying / Selling / Exchanging / Donating); quick-reply scrolling fix; shorter Profile menu; deleting unverified sign-ups after 7 days; **correction requests** and admin **Edit user** (name, course and year level set by admins); clearer Sort & Filter names |
 
 ### Notable problems and how they were solved
 
@@ -502,6 +518,11 @@ The project has 81 commits. Major milestones:
 - **Photos from Messenger/Facebook not in the picker.** Android's new photo picker hides those albums. Fix: the phone's full picker.
 - **Monthly build limit on EAS.** Free online builds ran out. Fix: local builds with the same signing key (§8).
 - **Shared links not clickable.** `gumacart://` links aren't clickable in Messenger. Fix: `https` links with App Links and a preview page.
+- **Public data that should be private.** The rules review found SLSU ID numbers and push tokens on the public profile, readable by any user. Fix: moved to `users/{uid}/private`, with rules tests that fail if it happens again.
+- **School-year update could run mid-year.** Running it twice would promote everyone again. Fix: the current school year is recorded and the update refuses to run twice for the same year; Undo restores the saved "before" values.
+- **Students setting their own year level.** Anyone could claim any course or year. Fix: only admins change them; students send a correction request that the admin checks against the registrar's records.
+- **Ghost of the old tab, web pages not scrolling.** The tab slide animation left a ghost, and mobile browsers didn't scroll. Fix: tabs switch instantly; the web uses floating headers.
+- **Quick replies not scrolling.** The screen's swipe-back gesture took horizontal swipes. Fix: gesture-handler's ScrollView (and the mouse wheel on the web).
 
 Debugging used real-device inspection over USB (`adb`): reading the posted notification (`dumpsys notification`), the phone's log, and the compiled code in the APK.
 
@@ -527,7 +548,7 @@ npx eas-cli build --platform android --profile preview
 On this computer (free, no limit; needs Java 17 and the Android SDK in `~/Android/Sdk`; ~25 minutes):
 ```bash
 env JAVA_HOME=/usr/lib/jvm/java-17-openjdk ANDROID_HOME=$HOME/Android/Sdk \
-  npx eas-cli build --platform android --profile preview --local --output ~/gumacart-apk/GumaCart-final.apk
+  npx eas-cli build --platform android --profile preview --local --output ~/gumacart-apk/SLSU_GumaCart.apk
 ```
 Both produce the same APK, signed with the same key (fetched from the Expo account), so they install over each other.
 
@@ -564,7 +585,7 @@ npx expo export --platform android   # the bundle builds
 | `scripts/make-avatars.sh` | Generates the letter avatars in `hosting/avatars/` |
 | `scripts/check-push.js <key.json>` | Read-only: which accounts have paired phones (direct notifications) |
 | `scripts/delete-non-slsu.js <key.json> [--delete]` | Lists (or deletes) accounts that aren't `@slsu.edu.ph` |
-| `scripts/demo-data.js <key.json> [--create \| --delete]` | Demo data: 8 student accounts (different courses and years) and 20 approved listings with photos (`scripts/demo/`, credits in `CREDITS.md`); everything is marked `demo: true` |
+| `scripts/demo-data.js <key.json> [--create \| --delete]` | Demo data: 10 student accounts (different courses and years, one without ID verification), a faculty account and an admin account, and 20 approved listings with photos (`scripts/demo/`, credits in `CREDITS.md`); everything is marked `demo: true` |
 | `scripts/reset-data.js <key.json> [--keep email] [--apply]` | Fresh start: previews, then deletes every old account and listing (with chats, reviews, reports, files), keeping the admin account and the demo data |
 | `scripts/demo-chat.js <key.json> <demo> <you@slsu.edu.ph> <action>` | Plays a demo student during a live demo: chat messages, typing, Seen, reactions, reserve / sold / price drop, approving your listing or student ID (real notifications) |
 

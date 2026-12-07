@@ -7,6 +7,7 @@ SLSU-GumaCart ("GumaCart", "we") is a campus marketplace for students and facult
 ## 1. Information you give us
 
 - Account details: your name, SLSU email address (@slsu.edu.ph, required to sign up), course and year level (or Faculty). Your password is handled by Firebase Authentication; we never see it.
+- Correction requests: if your name, course or year level is wrong, you can ask the admins to change it, with an optional note. After sign-up these details are changed only by the admins, who check them against the registrar’s records.
 - Seller verification: your SLSU ID number and a photo of your SLSU ID (student or employee), which admins use to confirm your identity before you can post listings.
 - Profile photo, if you add one.
 - Listings: photos and videos, title, description, price, quantity, category, condition and meet-up location. We do not ask for or show phone numbers; buyers and sellers talk through the in-app chat.
@@ -51,6 +52,7 @@ SLSU-GumaCart ("GumaCart", "we") is a campus marketplace for students and facult
 - Conversations are kept so the other person still has their chat history; your messages in them remain.
 - Reports, appeals and feedback are kept so admins have a record of past moderation.
 - If an admin removes your account, the same deletion happens.
+- Accounts whose email address is not verified within 7 days of signing up are deleted automatically.
 
 ## 7. Your choices and rights
 

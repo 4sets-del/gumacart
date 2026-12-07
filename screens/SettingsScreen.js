@@ -10,7 +10,7 @@ import {
   updateProfile, updatePassword, EmailAuthProvider,
   reauthenticateWithCredential, deleteUser,
 } from "firebase/auth";
-import { doc, updateDoc, getDoc, deleteField } from "firebase/firestore";
+import { doc, updateDoc, getDoc } from "firebase/firestore";
 import { auth, db } from "../firebaseConfig";
 import { signOutUser } from "../utils/auth";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -20,7 +20,8 @@ import * as ImagePicker from "expo-image-picker";
 import { pickFromGallery } from "../utils/pickFromGallery";
 import { uploadFile } from "../utils/upload";
 import { unregisterPushToken } from "../utils/notifications";
-import AcademicFields from "../components/AcademicFields";
+import CorrectionSheet from "../components/CorrectionSheet";
+import { useMyCorrection } from "../utils/corrections";
 import Sheet, { FormField, SheetSection } from "../components/Sheet";
 import FeedbackSheet from "../components/FeedbackSheet";
 import { useBlocked, unblockUser } from "../utils/blocking";
@@ -28,13 +29,18 @@ import ScreenHeader from "../components/ScreenHeader";
 import { RADIUS, SHADOWS, FONTS, GRADIENTS, colorForName } from "../constants/theme";
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
-import { normalizeCourse, passwordProblem } from '../constants/school';
+import { passwordProblem, academicLabel } from '../constants/school';
 
 
 export default function SettingsScreen({ navigation }) {
   const { COLORS, styles, mode, setMode } = useTheme(createStyles);
   // Admin accounts only moderate: no course/year, ID verification, tour or blocking.
-  const isAdminAccount = useAuth().userProfile?.role === "admin";
+  const { userProfile } = useAuth();
+  const isAdminAccount = userProfile?.role === "admin";
+  // Name, course and year level are set by the admins; students request a
+  // correction (CorrectionSheet). Only admin accounts edit their own name.
+  const correction = useMyCorrection();
+  const [showCorrection, setShowCorrection] = useState(false);
   const [vibration, setVibration] = useState(hapticsEnabled());
   const user = auth.currentUser;
 
@@ -62,8 +68,6 @@ export default function SettingsScreen({ navigation }) {
   const [muteAll, setMuteAll] = useState(false);
 
   const [verificationStatus, setVerificationStatus] = useState(null);
-  const [course, setCourse] = useState(null);
-  const [yearLevel, setYearLevel] = useState(null);
   const insets = useSafeAreaInsets();
   const appVersion = Constants.expoConfig?.version || "1.0.0";
 
@@ -89,9 +93,6 @@ export default function SettingsScreen({ navigation }) {
       const userDoc = await getDoc(doc(db, "users", user.uid));
       const data = userDoc.data();
       setName(data?.name || user?.displayName || "");
-      setCourse(normalizeCourse(data?.course));
-      // Older faculty accounts (role "faculty") show as year level "Faculty".
-      setYearLevel(data?.yearLevel || (data?.role === "faculty" ? "faculty" : null));
       setPhotoURL(data?.photoURL || user?.photoURL || null);
       setNotifMessages(data?.notifPrefs?.messages !== false);
       setNotifReviews(data?.notifPrefs?.reviews !== false);
@@ -141,22 +142,12 @@ export default function SettingsScreen({ navigation }) {
   };
 
   const handleSaveProfile = async () => {
+    // Admin accounts only (students request a correction instead).
     if (!name.trim()) { Alert.alert("Required", "Please enter your name."); return; }
-    if (!isAdminAccount && !course) { Alert.alert("Course", "Please choose your course."); return; }
-    if (!isAdminAccount && !yearLevel) { Alert.alert("Year level", "Please choose your year level (or Faculty)."); return; }
     setSavingProfile(true);
     try {
       await updateProfile(user, { displayName: name.trim() });
-      await updateDoc(doc(db, "users", user.uid), {
-        name: name.trim(),
-        course,
-        yearLevel,
-        // Age and address are no longer collected; remove any saved before.
-        age: deleteField(),
-        address: deleteField(),
-        // Not alumni (any more): keep the account.
-        ...(yearLevel === "alumni" ? {} : { alumniSY: deleteField(), deletionScheduledAt: deleteField() }),
-      });
+      await updateDoc(doc(db, "users", user.uid), { name: name.trim() });
       Alert.alert("Updated", "Your profile has been saved.");
       setShowEditModal(false);
     } catch (e) { Alert.alert("Error", "Failed to update profile."); }
@@ -239,7 +230,7 @@ export default function SettingsScreen({ navigation }) {
       <ScrollView showsVerticalScrollIndicator={false}>
         <Text style={styles.sectionLabel}>Account</Text>
         <View style={styles.card}>
-          <SettingRow icon="person" iconColor="#2563EB" label="Edit Profile" sub={isAdminAccount ? "Name and photo" : "Name, photo, course and year"} onPress={openEditModal} />
+          <SettingRow icon="person" iconColor="#2563EB" label="Edit Profile" sub={isAdminAccount ? "Name and photo" : correction?.status === "pending" ? "Photo · correction pending" : "Photo; request name/course/year changes"} onPress={openEditModal} />
           {verificationStatus !== "verified" && !isAdminAccount && (
             <SettingRow
               icon="school"
@@ -350,7 +341,8 @@ export default function SettingsScreen({ navigation }) {
         subtitle="How other students see you"
         icon="person"
         busy={savingProfile}
-        action={{ title: "Save Changes", icon: "checkmark", onPress: handleSaveProfile, loading: savingProfile }}
+        cancelText="Close"
+        action={isAdminAccount ? { title: "Save Changes", icon: "checkmark", onPress: handleSaveProfile, loading: savingProfile } : null}
       >
         <TouchableOpacity style={styles.photoWrap} activeOpacity={0.85} onPress={changePhoto} disabled={uploadingPhoto} accessibilityRole="button" accessibilityLabel="Change profile photo">
           <LinearGradient colors={GRADIENTS.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.photoRing}>
@@ -370,23 +362,28 @@ export default function SettingsScreen({ navigation }) {
         </TouchableOpacity>
         <Text style={styles.photoHint}>{uploadingPhoto ? "Uploading..." : "Tap to change photo"}</Text>
 
-        <SheetSection title="Personal info" />
-        <FormField label="Name" icon="person-outline" value={name} onChangeText={setName} placeholder="Your full name" maxLength={40} />
-
-        {isAdminAccount ? null : (
+        {isAdminAccount ? (
           <>
-        <SheetSection title="School" />
-        <AcademicFields
-          course={course}
-          onCourse={setCourse}
-          yearLevel={yearLevel}
-          onYearLevel={setYearLevel}
-          withAlumni={yearLevel === "alumni"}
-          labelStyle={styles.inputLabel}
-        />
+            <SheetSection title="Personal info" />
+            <FormField label="Name" icon="person-outline" value={name} onChangeText={setName} placeholder="Your full name" maxLength={40} />
+          </>
+        ) : (
+          <>
+            <SheetSection title="Your details" />
+            <View style={styles.infoBox}>
+              <Text style={styles.infoName}>{userProfile?.name || name}</Text>
+              <Text style={styles.infoSub}>{academicLabel(userProfile)}</Text>
+            </View>
+            <Text style={styles.infoHint}>Your name, course and year level are set by the admins from the registrar's records.</Text>
+            <TouchableOpacity style={styles.requestBtn} activeOpacity={0.85} onPress={() => { setShowEditModal(false); setShowCorrection(true); }} accessibilityRole="button">
+              <Ionicons name={correction?.status === "pending" ? "time-outline" : "create-outline"} size={18} color={COLORS.primary} />
+              <Text style={styles.requestText}>{correction?.status === "pending" ? "Correction pending: view request" : "Request a correction"}</Text>
+            </TouchableOpacity>
           </>
         )}
       </Sheet>
+
+      <CorrectionSheet visible={showCorrection} onClose={() => setShowCorrection(false)} />
 
       <Sheet
         visible={showDeleteModal}
@@ -477,6 +474,12 @@ const createStyles = (COLORS) => StyleSheet.create({
   photoInitial: { fontSize: 34, fontFamily: FONTS.heading, color: COLORS.primary },
   photoBadge: { position: "absolute", right: 0, bottom: 0, width: 30, height: 30, borderRadius: 15, backgroundColor: COLORS.primary, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: COLORS.surface },
   photoHint: { textAlign: "center", fontSize: 12.5, color: COLORS.textMuted, marginTop: 6 },
+  infoBox: { backgroundColor: COLORS.surfaceAlt, borderRadius: 12, padding: 14 },
+  infoName: { fontSize: 16, fontWeight: "700", color: COLORS.textPrimary },
+  infoSub: { fontSize: 13.5, color: COLORS.textSecondary, marginTop: 3 },
+  infoHint: { fontSize: 12.5, color: COLORS.textMuted, lineHeight: 18, marginTop: 8 },
+  requestBtn: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: COLORS.primary + "55", backgroundColor: COLORS.primaryPale },
+  requestText: { fontSize: 14, fontWeight: "700", color: COLORS.primary },
   appearanceCard: { flexDirection: "row", padding: 6, gap: 6 },
   appearanceOption: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4, paddingVertical: 12, borderRadius: RADIUS.md },
   appearanceOptionActive: { backgroundColor: COLORS.primary },

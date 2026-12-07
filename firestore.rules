@@ -47,13 +47,15 @@ service cloud.firestore {
         && request.resource.data.role == 'student'
         && request.resource.data.bannedUntil == null;
 
-      // Owners edit their own profile, but not what admins or the server
-      // decide: role, ratings, warnings, bans, and verification (they may only
-      // ask for it: status "pending").
+      // Owners edit their own profile (photo, settings), but not what admins
+      // or the server decide: role, ratings, warnings, bans, verification
+      // (they may only ask for it: status "pending"), and their name, course
+      // and year level (they request a correction: corrections/{uid}).
       allow update: if request.auth.uid == userId
         && !isActivelyBanned()
         && !changed().hasAny(['role', 'avgRating', 'totalReviews', 'warnings', 'lastWarnedAt',
-             'falseReports', 'bannedUntil', 'banReason', 'rejectionReason'])
+             'falseReports', 'bannedUntil', 'banReason', 'rejectionReason',
+             'name', 'course', 'yearLevel', 'alumniSY', 'deletionScheduledAt'])
         && (!changed().hasAny(['verificationStatus']) || request.resource.data.verificationStatus == 'pending')
         && (!changed().hasAny(['verification']) || !('verification' in request.resource.data)
             || request.resource.data.verification.status == 'pending')
@@ -79,6 +81,21 @@ service cloud.firestore {
         allow read: if signedIn() && (request.auth.uid == userId || request.auth.uid == blockedId);
         allow write: if signedIn() && request.auth.uid == userId;
       }
+    }
+
+    // Name / course / year level correction requests (Settings → Edit
+    // Profile, or the new-school-year prompt). One per person, id = their uid;
+    // they send or withdraw it while it's pending, an admin decides.
+    match /corrections/{userId} {
+      allow read: if signedIn() && (request.auth.uid == userId || isAdmin());
+      allow create, update: if isAdmin()
+        || (request.auth.uid == userId && isVerifiedSlsu() && !isActivelyBanned()
+            && me().role != 'admin'
+            && request.resource.data.userId == userId
+            && request.resource.data.status == 'pending'
+            && request.resource.data.to.name is string
+            && request.resource.data.to.name.size() > 0 && request.resource.data.to.name.size() <= 40);
+      allow delete: if isAdmin() || (request.auth.uid == userId && resource.data.status == 'pending');
     }
 
     match /appeals/{appealId} {

@@ -55,7 +55,13 @@ async function t(name, expect, fn) {
 
   console.log('\nNormal use (should be ALLOWED)');
   await t('sign up: create own profile (email not verified yet)', 'allow', () => setDoc(doc(env.authenticatedContext('newbie2', tok('newbie2@slsu.edu.ph', false)).firestore(), 'users/newbie2'), { name: 'x', role: 'student', facultyRequest: 'none' }));
-  await t('edit own name/course/year', 'allow', () => updateDoc(doc(A(bob), 'users/bob'), { name: 'Bobby', course: 'BIT-CPT', yearLevel: 2 }));
+  await t('change own photo', 'allow', () => updateDoc(doc(A(bob), 'users/bob'), { photoURL: 'https://x/p.jpg' }));
+  await t('confirm the new year level (clear the prompt)', 'allow', () => updateDoc(doc(A(bob), 'users/bob'), { needsYearConfirm: false }));
+  await t('request a name/course/year correction', 'allow', () => setDoc(doc(A(bob), 'corrections/bob'), { userId: 'bob', status: 'pending', to: { name: 'Bobby', course: 'BIT-CPT', yearLevel: 2 } }));
+  await t('read own correction request', 'allow', () => getDoc(doc(A(bob), 'corrections/bob')));
+  await t('admin reads correction requests', 'allow', () => getDocs(query(collection(A(admin), 'corrections'), where('status', '==', 'pending'))));
+  await t('admin approves a correction', 'allow', () => updateDoc(doc(A(admin), 'corrections/bob'), { status: 'approved' }));
+  await t('admin edits a user\'s name/course/year', 'allow', () => updateDoc(doc(A(admin), 'users/bob'), { name: 'Bobby', course: 'BIT-CPT', yearLevel: 2 }));
   await t('request ID verification (pending)', 'allow', () => updateDoc(doc(A(bob), 'users/bob'), { verificationStatus: 'pending' }));
   await t('save own ID details privately', 'allow', () => setDoc(doc(A(bob), 'users/bob/private/verification'), { studentId: '1', status: 'pending' }));
   await t('upload own ID photo', 'allow', () => uploadBytes(ref(S(bob), 'verifications/bob/student-id.jpg'), img, { contentType: 'image/jpeg' }));
@@ -92,6 +98,12 @@ async function t(name, expect, fn) {
   await t('#2 edit someone else\'s message', 'deny', () => updateDoc(doc(A(bob), 'conversations/alice_bob/messages/m1'), { text: 'changed' }));
   await t('#2 see a chat photo you\'re not in', 'deny', () => getBytes(ref(S(eve), 'chats/alice_bob/photo.jpg')));
   await t('#3 verify yourself', 'deny', () => updateDoc(doc(A(eve), 'users/eve'), { verificationStatus: 'verified' }));
+  await t('#3 change your own name', 'deny', () => updateDoc(doc(A(eve), 'users/eve'), { name: 'Someone Else' }));
+  await t('#3 change your own course/year', 'deny', () => updateDoc(doc(A(eve), 'users/eve'), { course: 'BSN', yearLevel: 'faculty' }));
+  await t('#3 cancel your own alumni deletion', 'deny', () => updateDoc(doc(A(eve), 'users/eve'), { deletionScheduledAt: null }));
+  await t('#3 approve your own correction', 'deny', () => setDoc(doc(A(eve), 'corrections/eve'), { userId: 'eve', status: 'approved', to: { name: 'Eve', yearLevel: 4 } }));
+  await t('#3 request a correction for someone else', 'deny', () => setDoc(doc(A(eve), 'corrections/alice'), { userId: 'alice', status: 'pending', to: { name: 'Hacked' } }));
+  await t('#3 read someone\'s correction request', 'deny', () => getDoc(doc(A(eve), 'corrections/bob')));
   await t('#3 make yourself admin', 'deny', () => updateDoc(doc(A(eve), 'users/eve'), { role: 'admin' }));
   await t('#3 approve your own ID privately', 'deny', () => setDoc(doc(A(eve), 'users/eve/private/verification'), { status: 'approved' }));
   await t('#3 sign up already verified', 'deny', () => setDoc(doc(env.authenticatedContext('x2', tok('x2@slsu.edu.ph')).firestore(), 'users/x2'), { role: 'student', verificationStatus: 'verified' }));

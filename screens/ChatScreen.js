@@ -28,6 +28,8 @@ import { usePresence } from "../utils/presence";
 import { dismissChatNotification, setActiveConversation } from "../utils/notifications";
 import { useFocusEffect } from "@react-navigation/native";
 import { useBlocked, blockUser, unblockUser, hasBlockedMe } from "../utils/blocking";
+import { rememberChatItem } from "../utils/chat";
+import { ScrollView as GHScrollView } from "react-native-gesture-handler";
 import ReportSheet from "../components/ReportSheet";
 import { reportMessage, messageSummary, MESSAGE_REPORT_REASONS } from "../utils/reportMessage";
 import { useActiveListings } from "../utils/useListings";
@@ -184,6 +186,7 @@ export default function ChatScreen({ route, navigation }) {
     updateDoc(doc(db, "conversations", conversationId), { [`typing.${user.uid}`]: serverTimestamp() }).catch(() => {});
   };
   const presence = usePresence(otherUserId);
+  const [chatItemIds, setChatItemIds] = useState(null);
   useEffect(() => {
     if (!conversationId || !otherUserId) return;
     return onSnapshot(
@@ -191,6 +194,7 @@ export default function ChatScreen({ route, navigation }) {
       (snap) => {
         setOtherReadMs(snap.data()?.lastReadAt?.[otherUserId]?.toMillis?.() || 0);
         setOtherTypingMs(snap.data()?.typing?.[otherUserId]?.toMillis?.() || 0);
+        setChatItemIds(new Set(Object.keys(snap.data()?.items || {})));
       },
       () => {},
     );
@@ -429,6 +433,22 @@ export default function ChatScreen({ route, navigation }) {
     }
   };
 
+  // Chats started before the inbox tracked items: record the items talked
+  // about here (from their product cards) so Messages can show and sort it.
+  // The card is sent by the interested person, so the poster is the other one.
+  const rememberedRef = useRef(new Set());
+  useEffect(() => {
+    if (!chatItemIds) return;
+    for (const m of messages) {
+      if (m.type !== "listing" || !m.listingId || chatItemIds.has(m.listingId) || rememberedRef.current.has(m.listingId)) continue;
+      rememberedRef.current.add(m.listingId);
+      rememberChatItem(conversationId, {
+        id: m.listingId, name: m.listingName, type: m.listingType,
+        poster: m.senderId === user.uid ? otherUserId : user.uid,
+      });
+    }
+  }, [messages, chatItemIds, conversationId, otherUserId, user.uid]);
+
   // Live listings (to find my items when marking one sold from the chat).
   const { listings: activeListings } = useActiveListings({ includeOwn: true });
 
@@ -491,6 +511,22 @@ export default function ChatScreen({ route, navigation }) {
   const quickReplies = iAmSeller
     ? ["Available pa po ✅", "Saan po tayo magkikita?", "Kailan po kayo free?", "Sold na po, sorry 🙏", "Salamat po! 😊"]
     : ["Available pa po?", "Magkano po last price?", "Saan po tayo magkikita?", "Kailan po kayo free?", "Sige po, kukunin ko", "Salamat po! 😊"];
+  // The quick replies scroll sideways. Phones: a gesture-handler ScrollView,
+  // so the screen's swipe-back gesture doesn't take the swipe. Browsers: the
+  // mouse wheel scrolls the row sideways (a mouse can't swipe).
+  const quickBarRef = useRef(null);
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const el = quickBarRef.current?.getScrollableNode?.();
+    if (!el) return;
+    const onWheel = (e) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      el.scrollLeft += e.deltaY;
+      e.preventDefault();
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  });
   const sendQuick = (t) => {
     tick();
     sendMessage({ text: t, type: "text" });
@@ -831,13 +867,13 @@ export default function ChatScreen({ route, navigation }) {
         )}
 
         {!recording && !iBlocked && !blockedByThem && !text.trim() && !editingMsg ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" style={styles.quickBar} contentContainerStyle={styles.quickRow}>
+          <GHScrollView ref={quickBarRef} horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" style={styles.quickBar} contentContainerStyle={styles.quickRow}>
             {quickReplies.map((t) => (
               <TouchableOpacity key={t} style={styles.quickChip} activeOpacity={0.8} onPress={() => sendQuick(t)} disabled={sending} accessibilityRole="button" accessibilityLabel={`Send: ${t}`}>
                 <Text style={styles.quickText}>{t}</Text>
               </TouchableOpacity>
             ))}
-          </ScrollView>
+          </GHScrollView>
         ) : null}
         {recording && !iBlocked && !blockedByThem ? (
           <VoiceRecorder onSend={sendVoice} onCancel={() => setRecording(false)} bottomInset={insets.bottom} />

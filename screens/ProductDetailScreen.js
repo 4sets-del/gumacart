@@ -22,7 +22,7 @@ import { renewListing, LISTING_LIFETIME_DAYS } from "../utils/renewListing";
 import ZoomableImage from "../components/ZoomableImage";
 import VideoPlayerModal, { VideoTile, InlineVideo } from "../components/VideoPlayerModal";
 import { useReplyTime } from "../utils/replyTime";
-import { ensureConversation } from "../utils/chat";
+import { ensureConversation, rememberChatItem } from "../utils/chat";
 import { messagingBlockedReason } from "../utils/blocking";
 import ShareCard from "../components/ShareCard";
 import { captureRef } from "react-native-view-shot";
@@ -294,6 +294,7 @@ export default function ProductDetailScreen({ route, navigation }) {
     markInterested(product, qty > 1 ? qty : undefined);
     try {
       const conversationId = await ensureConversation(currentUser, product.sellerId);
+      rememberChatItem(conversationId, { id: product.id, name: product.name, poster: product.sellerId, type: product.type });
       const convoRef = doc(db, "conversations", conversationId);
       const msgsRef = collection(db, "conversations", conversationId, "messages");
       // One product card per listing (not repeated if they tap again later).

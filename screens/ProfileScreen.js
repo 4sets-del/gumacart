@@ -264,12 +264,9 @@ export default function ProfileScreen({ navigation }) {
         {/* ── MENU ── */}
         <View style={styles.menu}>
           <MenuItem icon="pricetags" color="#16A34A" label="My Listings" onPress={() => navigation.navigate("MyListings")} />
-          <MenuItem icon="heart" color="#E11D48" label="Saved Items" badge={savedCount > 0 ? savedCount : null} onPress={() => navigation.navigate("Saved")} />
-          <MenuItem icon="chatbubble-ellipses" color="#2563EB" label="Messages" onPress={() => navigation.navigate("Main", { screen: "Messages" })} />
-          <MenuItem icon="notifications" color="#E11D48" label="Notifications" onPress={() => navigation.navigate("Notifications")} />
-          {isAdmin && <MenuItem icon="key" color="#0D9488" label="Admin Panel" onPress={() => navigation.navigate("AdminPanel")} />}
-          <MenuItem icon="settings" color="#64748B" label="Settings" onPress={() => navigation.navigate("Settings")} />
-          <MenuItem icon="help-circle" color="#EA580C" label="Help & About" onPress={() => navigation.navigate("About")} last />
+          {/* Messages (tab), Notifications (Home 🔔), Settings (⚙️ above) and
+              About (in Settings) are reached elsewhere, so they're not repeated. */}
+          <MenuItem icon="heart" color="#E11D48" label="Saved Items" badge={savedCount > 0 ? savedCount : null} onPress={() => navigation.navigate("Saved")} last />
         </View>
 
         {/* ── REVIEWS ── */}

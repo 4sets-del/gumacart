@@ -11,7 +11,7 @@ import { useTheme } from '../context/ThemeContext';
 const TERMS = [
   {
     title: "1. Eligibility",
-    content: `SLSU-GumaCart is exclusively available to currently enrolled students and faculty members of Southern Luzon State University (SLSU). By using this app, you confirm that you are a legitimate member of the SLSU community.\n\nUsers who are found to be non-members of the SLSU community may have their accounts suspended or permanently removed.`,
+    content: `SLSU-GumaCart is exclusively available to currently enrolled students and faculty members of Southern Luzon State University (SLSU). By using this app, you confirm that you are a legitimate member of the SLSU community.\n\nUsers who are found to be non-members of the SLSU community may have their accounts suspended or permanently removed.\n\nYour name, course and year level must match the university's records. After you sign up, only the administrators change them: if something is wrong (for example you are repeating a year or are an irregular student), request a correction in Settings → Edit Profile. Administrators check requests against the registrar's records.`,
   },
   {
     title: "2. Acceptable Use",

@@ -16,6 +16,9 @@ import { COLORS, RADIUS, SHADOWS, FONTS } from "../constants/theme";
 import Sheet, { SheetOption, SheetChoice } from "../components/Sheet";
 import AdminInsights from "../components/AdminInsights";
 import SchoolYearCard from "../components/SchoolYearCard";
+import CorrectionRequests from "../components/CorrectionRequests";
+import EditUserSheet from "../components/EditUserSheet";
+import { academicLabel } from "../constants/school";
 import MessageReportCard from "../components/MessageReportCard";
 import { messageSummary } from "../utils/reportMessage";
 import { useTheme } from '../context/ThemeContext';
@@ -79,6 +82,7 @@ export default function AdminPanelScreen({ navigation, route }) {
   const [refreshing, setRefreshing]     = useState(false);
 
   const [banVisible, setBanVisible]     = useState(false);
+  const [editingUser, setEditingUser]   = useState(null);
   const [banUserId, setBanUserId]       = useState(null);
   const [banUserName, setBanUserName]   = useState("");
   const [banReports, setBanReports]     = useState(null);
@@ -994,6 +998,7 @@ export default function AdminPanelScreen({ navigation, route }) {
 
         {activeTab === "users" && (
           <View style={styles.tabContent}>
+            <CorrectionRequests />
             <SchoolYearCard />
             {users.length === 0 ? (loadingUsers ? null : <EmptyState icon="people-outline" text="No users yet" />) : (
               users.map((u) => (
@@ -1011,7 +1016,7 @@ export default function AdminPanelScreen({ navigation, route }) {
                     <View style={styles.cardInfo}>
                       <Text style={styles.cardName}>{u.name}</Text>
                       <Text style={styles.cardSub}>{u.email}</Text>
-                      <Text style={styles.cardSub}>Role: {u.role || "student"}</Text>
+                      <Text style={styles.cardSub}>{u.role === "admin" ? "Admin" : academicLabel(u)}{u.role === "banned" ? " · Banned" : ""}</Text>
                       {u.role === "banned" && u.banReason ? (
                         <Text style={[styles.cardSub, { color: RED, marginTop: 2 }]} numberOfLines={1}>Reason: {u.banReason}</Text>
                       ) : null}
@@ -1020,6 +1025,12 @@ export default function AdminPanelScreen({ navigation, route }) {
                   </TouchableOpacity>
                   {u.id !== auth.currentUser.uid && (
                     <View style={styles.userActionsRow}>
+                      {u.role !== "admin" && (
+                        <TouchableOpacity style={styles.editUserBtn} activeOpacity={0.85} onPress={() => setEditingUser(u)}>
+                          <Ionicons name="create-outline" size={14} color={COLORS.primary} />
+                          <Text style={styles.editUserBtnText}>Edit</Text>
+                        </TouchableOpacity>
+                      )}
                       <TouchableOpacity style={[styles.banBtn, u.role === "banned" && styles.unbanBtn]} activeOpacity={0.8} onPress={() => u.role === "banned" ? unbanUser(u.id) : openBan(u.id, u.name)}>
                         <Text style={[styles.banBtnText, u.role === "banned" && { color: COLORS.primary }]}>{u.role === "banned" ? "Unban" : "Ban"}</Text>
                       </TouchableOpacity>
@@ -1044,6 +1055,12 @@ export default function AdminPanelScreen({ navigation, route }) {
         <View style={{ height: 40 }} />
       </ScrollView>
       </View>
+
+      <EditUserSheet
+        user={editingUser}
+        onClose={() => setEditingUser(null)}
+        onSaved={(v) => setUsers((prev) => prev.map((x) => (x.id === editingUser.id ? { ...x, ...v } : x)))}
+      />
 
       <Sheet
         visible={rejectVisible}
@@ -1232,6 +1249,8 @@ const createStyles = (COLORS) => StyleSheet.create({
   dismissBtnText: { fontSize: 13, fontWeight: "700", color: COLORS.textSecondary },
   unbanBtn: { borderColor: COLORS.primary },
   userActionsRow: { flexDirection: "row", gap: 10 },
+  editUserBtn: { flex: 1, flexDirection: "row", gap: 5, height: 42, borderRadius: 12, borderWidth: 1.5, borderColor: COLORS.primary, alignItems: "center", justifyContent: "center" },
+  editUserBtnText: { color: COLORS.primary, fontWeight: "700", fontSize: 13 },
   banBtn: { flex: 1, height: 42, borderRadius: 12, borderWidth: 1.5, borderColor: RED, alignItems: "center", justifyContent: "center" },
   banBtnText: { fontSize: 13, fontWeight: "700", color: RED },
   deleteUserBtn: { flex: 1, flexDirection: "row", gap: 5, height: 44, borderRadius: 12, backgroundColor: RED, alignItems: "center", justifyContent: "center" },

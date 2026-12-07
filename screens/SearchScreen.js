@@ -21,21 +21,21 @@ import { useActiveListings } from "../utils/useListings";
 import { useSellerRatings } from "../utils/sellerRatings";
 
 const SORT_OPTIONS = [
-  { id: "relevant",  label: "Most Relevant" },
-  { id: "newest",    label: "Newest First" },
+  { id: "relevant",  label: "Best Match" },
+  { id: "newest",    label: "Latest Listings" },
   { id: "priceLow",  label: "Price: Low to High" },
   { id: "priceHigh", label: "Price: High to Low" },
-  { id: "rating",    label: "Highest Rated" },
+  { id: "rating",    label: "Top-Rated Sellers" },
 ];
 
 const EMPTY_FILTERS = { categories: [], types: [], courses: [], minPrice: "", maxPrice: "", posted: "any" };
 
 // "Posted within" choices: how far back a listing's posting time may be.
 const POSTED_WITHIN = [
-  { id: "any", label: "Any time", ms: null },
-  { id: "day", label: "Last 24 hours", ms: 24 * 3600 * 1000 },
-  { id: "week", label: "This week", ms: 7 * 24 * 3600 * 1000 },
-  { id: "month", label: "This month", ms: 30 * 24 * 3600 * 1000 },
+  { id: "any", label: "Any Time", ms: null },
+  { id: "day", label: "Past 24 Hours", ms: 24 * 3600 * 1000 },
+  { id: "week", label: "Past 7 Days", ms: 7 * 24 * 3600 * 1000 },
+  { id: "month", label: "Past 30 Days", ms: 30 * 24 * 3600 * 1000 },
 ];
 const postedMs = (l) => listedMs(l) || Date.now();
 
@@ -217,12 +217,12 @@ export default function SearchScreen({ navigation, route }) {
     { id: "all", label: "All", active: isDefault, onPress: () => { setSortBy("relevant"); setFilters(EMPTY_FILTERS); } },
     {
       id: "price",
-      label: sortBy === "priceHigh" ? "Price ↓" : sortBy === "priceLow" ? "Price ↑" : "Price",
+      label: sortBy === "priceHigh" ? "Price: High–Low" : sortBy === "priceLow" ? "Price: Low–High" : "Price",
       active: sortBy === "priceLow" || sortBy === "priceHigh",
       onPress: () => setSortBy(sortBy === "priceLow" ? "priceHigh" : "priceLow"),
     },
-    { id: "newest", label: "Newest", active: sortBy === "newest", onPress: () => setSortBy("newest") },
-    { id: "rating", label: "Highest Rated", active: sortBy === "rating", onPress: () => setSortBy("rating") },
+    { id: "newest", label: "Latest", active: sortBy === "newest", onPress: () => setSortBy("newest") },
+    { id: "rating", label: "Top Rated", active: sortBy === "rating", onPress: () => setSortBy("rating") },
   ];
 
   const renderSeller = ({ item }) => (
@@ -437,20 +437,20 @@ export default function SearchScreen({ navigation, route }) {
         visible={sheetVisible}
         onClose={() => setSheetVisible(false)}
         title="Sort & Filter"
-        subtitle="Narrow down what you're looking for"
+        subtitle="Refine your results"
         icon="options"
-        cancelText="Reset"
+        cancelText="Clear All"
         onCancel={() => { setDraftSort("relevant"); setDraftFilters(EMPTY_FILTERS); }}
         action={{ title: "Apply", icon: "checkmark", onPress: applySheet }}
       >
-        <SheetSection title="Sort by" />
+        <SheetSection title="Sort By" />
         <View style={styles.chipWrap}>
           {SORT_OPTIONS.map((opt) => (
             <Chip key={opt.id} label={opt.label} selected={draftSort === opt.id} onPress={() => setDraftSort(opt.id)} />
           ))}
         </View>
 
-        <SheetSection title="Price range" />
+        <SheetSection title="Price Range" />
         <View style={styles.priceRow}>
           {[["minPrice", "Min", "0"], ["maxPrice", "Max", "Any"]].map(([key, label, placeholder]) => (
             <FormField
@@ -484,7 +484,7 @@ export default function SearchScreen({ navigation, route }) {
           ))}
         </View>
 
-        <SheetSection title="Seller's course" />
+        <SheetSection title="Seller's Course" />
         <View style={styles.chipWrap}>
           <Chip
             label="All"
@@ -501,7 +501,7 @@ export default function SearchScreen({ navigation, route }) {
           ))}
         </View>
 
-        <SheetSection title="Posted" />
+        <SheetSection title="Date Listed" />
         <View style={styles.chipWrap}>
           {POSTED_WITHIN.map((p) => (
             <Chip
@@ -513,7 +513,7 @@ export default function SearchScreen({ navigation, route }) {
           ))}
         </View>
 
-        <SheetSection title="Listing type" />
+        <SheetSection title="Listing Type" />
         <View style={styles.chipWrap}>
           {Object.entries(LISTING_TYPES).map(([id, t]) => (
             <Chip
