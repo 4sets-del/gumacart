@@ -1,0 +1,12 @@
+flowchart TD
+  A(["Start: choose Barter"]) --> V{SLSU ID verified?}
+  V -- No --> V1[/"Submit SLSU ID; admin checks it"/] --> V
+  V -- Yes --> E[/"Enter photos and details (no price, one item)"/]
+  E --> S[(Saved as Pending)] --> W[Admin reviews the listing] --> P{Approved?}
+  P -- No --> P1["Owner notified, edits and resubmits"] --> E
+  P -- Yes --> L[Listing is live] --> O["Other person opens the listing"]
+  O --> M["Offer an Exchange: chat opens"]
+  M --> G{"Agreed on a trade?"}
+  G -- No --> O
+  G -- Yes --> I["Owner may reserve it"] --> J["Meet on campus: both check the items and swap"] --> K["Owner taps Mark as Exchanged"]
+  K --> D[("Server records the exchange")] --> Q["Other person is asked to rate the exchange"] --> N[/"Stars, comment and photos"/] --> U["Server updates the owner's rating"] --> Z([End])

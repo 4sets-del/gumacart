@@ -8,6 +8,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Constants from "expo-constants";
 import { RADIUS, SHADOWS, FONTS } from "../constants/theme";
 import { useTheme } from '../context/ThemeContext';
+import { IS_DESKTOP } from "../utils/layout";
 
 
 const MAKERS = [
@@ -53,9 +54,11 @@ export default function AboutScreen({ navigation }) {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
 
         {/* App Hero */}
-        <View style={styles.heroBanner}>
-          {/* Illustrated campus banner (1500x1000; the art stays in the middle
-              band, so it fits the phone's 3:2 and the wide desktop banner).
+        <View style={[styles.heroBanner, !IS_DESKTOP && styles.heroBannerPhone]}>
+          {/* Illustrated campus banner (1500x1000). On phones the banner has
+              the picture's 3:2 shape so all of it shows (it used to be shorter
+              and the sides were cut off); the wide desktop banner crops to the
+              middle band, where the art is.
               width/height 100%: otherwise Android draws it at full size and
               only its top-left corner shows. */}
           <Image source={require("../assets/about-banner.jpg")} style={styles.heroPhoto} resizeMode="cover" />
@@ -155,6 +158,7 @@ const createStyles = (COLORS) => StyleSheet.create({
 
   // Hero
   heroBanner: { margin: 16, backgroundColor: COLORS.primary, borderRadius: 24, padding: 28, alignItems: "center", overflow: "hidden" },
+  heroBannerPhone: { aspectRatio: 3 / 2, padding: 20, justifyContent: "center" },
   heroPhoto: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" },
   heroLogo: { width: 72, height: 72, borderRadius: 18, marginBottom: 14, borderWidth: 2, borderColor: "rgba(255,255,255,0.4)" },
   heroAppName: { fontSize: 26, fontFamily: FONTS.heading, color: "#fff", marginBottom: 6, letterSpacing: -0.3 },
